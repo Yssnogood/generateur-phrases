@@ -5,7 +5,7 @@
 import { realize, chunksToText, startsWithVowelSound } from '../js/grammar.js';
 import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
-  absurdityOf, mulberry32, slotsOf,
+  absurdityOf, mulberry32, slotsOf, dateKey,
 } from '../js/generator.js';
 
 const NBSP = ' ';
@@ -222,16 +222,21 @@ function generatorTests(words, modes) {
     assert(second.templateIndex !== first.templateIndex, 'same template twice in a row');
   });
 
+  test('generator: dateKey uses the local calendar date', () => {
+    assertEqual(dateKey(new Date(2026, 2, 31, 0, 30)), '2026-03-31');
+  });
+
   test('generator: mulberry32 is deterministic', () => {
     const a = mulberry32(42);
     const b = mulberry32(42);
     for (let i = 0; i < 5; i++) assertEqual(a(), b());
   });
 
-  test('generator: sentence of the day is stable for a UTC day', () => {
-    const morning = sentenceText(generateDailySentence(words, modes, new Date('2026-12-16T00:05:00Z')));
-    const night = sentenceText(generateDailySentence(words, modes, new Date('2026-12-16T23:55:00Z')));
-    const nextDay = sentenceText(generateDailySentence(words, modes, new Date('2026-12-17T00:05:00Z')));
+  test('generator: sentence of the day is stable for a calendar day', () => {
+    // Local times: the seed is the calendar date the visitor sees.
+    const morning = sentenceText(generateDailySentence(words, modes, new Date(2026, 11, 16, 0, 5)));
+    const night = sentenceText(generateDailySentence(words, modes, new Date(2026, 11, 16, 23, 55)));
+    const nextDay = sentenceText(generateDailySentence(words, modes, new Date(2026, 11, 17, 0, 5)));
     assertEqual(night, morning, 'same day');
     assert(nextDay !== morning, 'next day should differ');
   });

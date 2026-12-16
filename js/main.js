@@ -4,7 +4,7 @@
  * Generation lives in generator.js, French grammar in grammar.js,
  * persistence in storage.js and per-theme wording in themes.js.
  */
-import { generateSentence, generateDailySentence } from './generator.js';
+import { generateSentence, generateDailySentence, dateKey } from './generator.js';
 import { realize, chunksToText } from './grammar.js';
 import {
   loadData, saveData, createItem, pushHistory,
@@ -44,7 +44,8 @@ async function init() {
     const [words, modesFile] = await Promise.all([
       fetchJSON('data/words.json'),
       fetchJSON('data/modes.json'),
-      initThemes(),
+      // Without themes.json the page keeps its HTML wording: not fatal.
+      initThemes().catch((error) => console.warn('Themes unavailable:', error)),
     ]);
     state.words = words;
     state.modes = modesFile.modes;
@@ -140,6 +141,7 @@ function bindEvents() {
   els.archivesOpen.addEventListener('click', openArchives);
   els.archivesClose.addEventListener('click', () => els.archives.close());
   els.archives.addEventListener('close', onArchivesClose);
+  els.archives.addEventListener('pointerdown', onArchivesPointerDown);
   els.archives.addEventListener('click', onArchivesBackdropClick);
   els.favoritesList.addEventListener('click', onFavoritesClick);
   els.historyList.addEventListener('click', onHistoryClick);
@@ -338,23 +340,23 @@ function onThemeChange() {
 
 function renderEdition() {
   const now = new Date();
-  const startOfYear = new Date(now.getFullYear(), 0, 1);
-  const dayOfYear = Math.floor((now - startOfYear) / 86_400_000) + 1;
-  els.editionDate.dateTime = toLocalDateKey(now);
+  els.editionDate.dateTime = dateKey(now);
   els.editionDate.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(now);
-  els.editionNumber.textContent = `${label('numero') ?? 'N°'} ${dayOfYear}`;
+  els.editionNumber.textContent = `${label('numero')} ${dayOfYear(now)}`;
 }
 
-function toLocalDateKey(date) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+/** 1 for 1 January. Counted in calendar days, so clock changes do not matter. */
+function dayOfYear(date) {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const firstDay = Date.UTC(date.getFullYear(), 0, 1);
+  return Math.round((today - firstDay) / 86_400_000) + 1;
 }
 
 /* ------------------------------------------------------------------ */
 /* Sentence of the day                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Seeded with the UTC date: identical for every visitor on a given day. */
+/** Seeded with the calendar date: identical for every visitor on a given day. */
 function renderDaily() {
   const daily = generateDailySentence(state.words, state.modes, new Date());
   state.dailyText = chunksToText(realize(daily.parts, daily.picks));
@@ -404,9 +406,20 @@ function onArchivesClose() {
   els.archivesOpen.focus();
 }
 
-/** A click on the backdrop (outside the panel content) closes the panel. */
+/**
+ * A click on the backdrop (outside the panel content) closes the panel.
+ * The press must also start there: a text selection dragged out of the
+ * panel ends with a click on the dialog itself, which must not close it.
+ */
+let pressStartedOnBackdrop = false;
+
+function onArchivesPointerDown(event) {
+  pressStartedOnBackdrop = event.target === els.archives;
+}
+
 function onArchivesBackdropClick(event) {
-  if (event.target === els.archives) els.archives.close();
+  if (event.target === els.archives && pressStartedOnBackdrop) els.archives.close();
+  pressStartedOnBackdrop = false;
 }
 
 function renderArchives() {
@@ -521,7 +534,7 @@ function listAction(event, list) {
 async function copyText(text, button) {
   if (!text) return;
   const copied = await writeClipboard(text);
-  if (copied) showCopied(button);
+  showCopyFeedback(button, copied);
   announce(copied ? 'Phrase copiée dans le presse-papier.' : 'Impossible de copier la phrase.');
 }
 
@@ -552,17 +565,21 @@ function legacyCopy(text) {
   return copied;
 }
 
-/** Visual feedback: check icon, and the "copié" label when the button has text. */
-function showCopied(button) {
+/**
+ * Visual feedback for 1.5 s: check icon and "copié" on success,
+ * cross icon and "échec" on failure (the label only if the button has text).
+ */
+function showCopyFeedback(button, copied) {
   const text = button.querySelector('.btn-label');
-  setIcon(button, 'i-check');
-  button.classList.add('is-done');
-  if (text) text.textContent = label('copie') ?? 'Copié';
+  const stateClass = copied ? 'is-done' : 'is-failed';
+  setIcon(button, copied ? 'i-check' : 'i-close');
+  button.classList.add(stateClass);
+  if (text) text.textContent = label(copied ? 'copie' : 'copieEchec');
   clearTimeout(button.feedbackTimer);
   button.feedbackTimer = setTimeout(() => {
     setIcon(button, 'i-copy');
-    button.classList.remove('is-done');
-    if (text) text.textContent = label(text.dataset.label) ?? text.textContent;
+    button.classList.remove(stateClass);
+    if (text) text.textContent = label(text.dataset.label);
   }, FEEDBACK_MS);
 }
 
@@ -607,7 +624,7 @@ function toggleSpeech(text) {
 function setSpeakingState(speaking) {
   const text = els.speak.querySelector('.btn-label');
   text.dataset.label = speaking ? 'arreter' : 'ecouter';
-  text.textContent = label(text.dataset.label) ?? text.textContent;
+  text.textContent = label(text.dataset.label);
   setIcon(els.speak, speaking ? 'i-stop' : 'i-speaker');
   els.speak.classList.toggle('is-done', speaking);
 }
