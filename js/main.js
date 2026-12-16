@@ -3,8 +3,12 @@
  * clipboard and speech synthesis. Generation lives in generator.js,
  * French grammar in grammar.js.
  */
-import { generateSentence } from './generator.js';
+import { generateSentence, generateDailySentence } from './generator.js';
 import { realize, chunksToText } from './grammar.js';
+import {
+  loadData, saveData, createItem, pushHistory,
+  isFavorite, toggleFavorite, removeFavorite, sanitizeItems,
+} from './storage.js';
 
 const ABSURDITY_LABELS = { 1: 'Réaliste', 2: 'Bizarre', 3: 'N’importe quoi' };
 
@@ -17,6 +21,9 @@ const state = {
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
   locked: new Set(),    // indexes of locked slots
+  dailyText: '',        // sentence of the day
+  favorites: [],        // [{ id, text, modeId, date }], newest first
+  history: [],          // same shape, last 20 sentences
 };
 
 /** DOM references, filled by cacheElements(). */
@@ -42,12 +49,28 @@ async function init() {
     return;
   }
 
+  restoreSavedState();
   renderModes();
   applyModeTheme();
   updateAbsurdityLabel();
   bindEvents();
   setupSpeech();
+  renderDaily();
+  renderFavorites();
   generate();
+}
+
+/** Preferences, favorites and history from a previous visit. */
+function restoreSavedState() {
+  const prefs = loadData('prefs', {});
+  if (state.modes.some((mode) => mode.id === prefs.modeId)) state.modeId = prefs.modeId;
+  if ([1, 2, 3].includes(prefs.level)) state.level = prefs.level;
+  state.favorites = sanitizeItems(loadData('favorites', []));
+  state.history = sanitizeItems(loadData('history', []));
+}
+
+function savePrefs() {
+  saveData('prefs', { modeId: state.modeId, level: state.level });
 }
 
 function cacheElements() {
@@ -61,6 +84,18 @@ function cacheElements() {
     absurdity: document.getElementById('absurdity'),
     absurdityLabel: document.getElementById('absurdity-label'),
     status: document.getElementById('status'),
+    favorite: document.getElementById('favorite'),
+    dailyText: document.getElementById('daily-text'),
+    dailyDate: document.getElementById('daily-date'),
+    dailyCopy: document.getElementById('daily-copy'),
+    dailyFavorite: document.getElementById('daily-favorite'),
+    favoritesList: document.getElementById('favorites-list'),
+    favoritesEmpty: document.getElementById('favorites-empty'),
+    favoritesCount: document.getElementById('favorites-count'),
+    favoritesTitle: document.getElementById('favorites-title'),
+    historyList: document.getElementById('history-list'),
+    historyEmpty: document.getElementById('history-empty'),
+    historyClear: document.getElementById('history-clear'),
   });
 }
 
@@ -89,6 +124,12 @@ function bindEvents() {
   els.absurdity.addEventListener('change', generate);
   els.sentence.addEventListener('click', onSentenceClick);
   els.sentence.addEventListener('keydown', onSentenceKeydown);
+  els.favorite.addEventListener('click', () => toggleFavoriteText(currentText(), state.modeId));
+  els.dailyCopy.addEventListener('click', () => copyText(state.dailyText, els.dailyCopy));
+  els.dailyFavorite.addEventListener('click', () => toggleFavoriteText(state.dailyText, 'jour'));
+  els.favoritesList.addEventListener('click', onFavoritesClick);
+  els.historyList.addEventListener('click', onHistoryClick);
+  els.historyClear.addEventListener('click', clearHistory);
   document.addEventListener('keydown', onGlobalKeydown);
 }
 
@@ -115,6 +156,11 @@ function generate() {
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
   renderSentence({ animate: true });
   announce(currentText());
+
+  state.history = pushHistory(state.history, createItem(currentText(), state.modeId));
+  saveData('history', state.history);
+  renderHistory();
+  updateFavoriteButtons();
 }
 
 /* ------------------------------------------------------------------ */
@@ -249,12 +295,14 @@ function onModeChange(event) {
   state.modeId = event.target.value;
   state.locked.clear(); // locks belong to a template of the previous mode
   applyModeTheme();
+  savePrefs();
   generate();
 }
 
 function onAbsurdityInput() {
   state.level = Number(els.absurdity.value);
   updateAbsurdityLabel();
+  savePrefs();
 }
 
 function updateAbsurdityLabel() {
@@ -274,6 +322,157 @@ function onGlobalKeydown(event) {
   if (!state.words) return;
   event.preventDefault();
   generate();
+}
+
+/* ------------------------------------------------------------------ */
+/* Sentence of the day                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Seeded with the UTC date: identical for every visitor on a given day. */
+function renderDaily() {
+  const now = new Date();
+  const daily = generateDailySentence(state.words, state.modes, now);
+  state.dailyText = chunksToText(realize(daily.parts, daily.picks));
+  els.dailyText.textContent = state.dailyText;
+  els.dailyDate.dateTime = now.toISOString().slice(0, 10);
+  els.dailyDate.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(now);
+}
+
+/* ------------------------------------------------------------------ */
+/* Favorites                                                           */
+/* ------------------------------------------------------------------ */
+
+function toggleFavoriteText(text, modeId) {
+  if (!text) return;
+  const wasFavorite = isFavorite(state.favorites, text);
+  state.favorites = toggleFavorite(state.favorites, text, modeId);
+  saveData('favorites', state.favorites);
+  renderFavorites();
+  renderHistory();
+  updateFavoriteButtons();
+  announce(wasFavorite ? 'Retirée des favoris.' : 'Ajoutée aux favoris.');
+}
+
+/** Syncs every ☆/⭐ toggle with the favorites list. */
+function updateFavoriteButtons() {
+  setToggle(els.favorite, isFavorite(state.favorites, currentText()));
+  setToggle(els.dailyFavorite, isFavorite(state.favorites, state.dailyText));
+}
+
+function setToggle(button, pressed) {
+  button.setAttribute('aria-pressed', String(pressed));
+  const icon = button.querySelector('.fav-icon');
+  if (icon) icon.textContent = pressed ? '⭐' : '☆';
+}
+
+function renderFavorites() {
+  const items = state.favorites.map((item) =>
+    createListItem(item, [
+      iconButton('copy', '📋', `Copier : ${item.text}`),
+      iconButton('delete', '🗑️', `Supprimer des favoris : ${item.text}`),
+    ]),
+  );
+  els.favoritesList.replaceChildren(...items);
+  els.favoritesEmpty.hidden = items.length > 0;
+  els.favoritesCount.textContent = items.length ? `(${items.length})` : '';
+}
+
+function onFavoritesClick(event) {
+  const { action, item, button } = listAction(event, state.favorites);
+  if (!item) return;
+  if (action === 'copy') copyText(item.text, button);
+  if (action === 'delete') deleteFavorite(item, button);
+}
+
+function deleteFavorite(item, button) {
+  // Keep keyboard focus nearby: next item, previous item, or the panel title.
+  const li = button.closest('li');
+  const neighbor = li.nextElementSibling ?? li.previousElementSibling;
+  const neighborId = neighbor?.dataset.id;
+
+  state.favorites = removeFavorite(state.favorites, item.id);
+  saveData('favorites', state.favorites);
+  renderFavorites();
+  renderHistory();
+  updateFavoriteButtons();
+  announce('Favori supprimé.');
+
+  const target = neighborId && els.favoritesList.querySelector(`li[data-id="${neighborId}"] [data-action="delete"]`);
+  (target || els.favoritesTitle).focus();
+}
+
+/* ------------------------------------------------------------------ */
+/* History                                                             */
+/* ------------------------------------------------------------------ */
+
+function renderHistory() {
+  const items = state.history.map((item) => {
+    const star = iconButton('favorite', isFavorite(state.favorites, item.text) ? '⭐' : '☆', `Favori : ${item.text}`);
+    star.setAttribute('aria-pressed', String(isFavorite(state.favorites, item.text)));
+    return createListItem(item, [star, iconButton('copy', '📋', `Copier : ${item.text}`)]);
+  });
+  els.historyList.replaceChildren(...items);
+  els.historyEmpty.hidden = items.length > 0;
+  els.historyClear.hidden = items.length === 0;
+}
+
+function onHistoryClick(event) {
+  const { action, item, button } = listAction(event, state.history);
+  if (!item) return;
+  if (action === 'copy') copyText(item.text, button);
+  if (action === 'favorite') {
+    toggleFavoriteText(item.text, item.modeId);
+    // The list was redrawn: put focus back on the same star.
+    els.historyList.querySelector(`li[data-id="${item.id}"] [data-action="favorite"]`)?.focus();
+  }
+}
+
+function clearHistory() {
+  state.history = [];
+  saveData('history', state.history);
+  renderHistory();
+  els.generate.focus();
+  announce('Historique vidé.');
+}
+
+/* ------------------------------------------------------------------ */
+/* List helpers                                                        */
+/* ------------------------------------------------------------------ */
+
+function createListItem(item, buttons) {
+  const li = document.createElement('li');
+  li.className = 'item';
+  li.dataset.id = item.id;
+
+  const text = document.createElement('p');
+  text.className = 'item-text';
+  text.textContent = item.text;
+
+  const actions = document.createElement('div');
+  actions.className = 'item-actions';
+  actions.append(...buttons);
+
+  li.append(text, actions);
+  return li;
+}
+
+function iconButton(action, icon, label) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'icon-btn';
+  button.dataset.action = action;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.textContent = icon;
+  return button;
+}
+
+/** Finds which button of which list item was clicked. */
+function listAction(event, list) {
+  const button = event.target.closest('button[data-action]');
+  const id = button?.closest('li')?.dataset.id;
+  const item = id ? list.find((entry) => entry.id === id) : null;
+  return { action: button?.dataset.action, item, button };
 }
 
 /* ------------------------------------------------------------------ */
@@ -313,12 +512,14 @@ function legacyCopy(text) {
   return copied;
 }
 
-/** Temporary visual feedback on a button with a .btn-label. */
+/**
+ * Temporary visual feedback: the .btn-label shows `message`,
+ * or, for icon-only buttons, the icon becomes a check mark.
+ */
 function flashButton(button, message) {
-  const label = button.querySelector('.btn-label');
-  if (!label) return;
+  const label = button.querySelector('.btn-label') ?? button;
   label.dataset.original ??= label.textContent;
-  label.textContent = message;
+  label.textContent = label === button ? '✅' : message;
   button.classList.add('is-done');
   clearTimeout(button.flashTimer);
   button.flashTimer = setTimeout(() => {

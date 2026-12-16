@@ -44,6 +44,9 @@
         <button id="copy" class="btn" type="button" aria-label="Copier la phrase">
           <span aria-hidden="true">📋</span> <span class="btn-label">Copier</span>
         </button>
+        <button id="favorite" class="btn" type="button" aria-pressed="false">
+          <span class="fav-icon" aria-hidden="true">☆</span> <span class="btn-label">Favori</span>
+        </button>
         <button id="speak" class="btn" type="button" aria-label="Lire la phrase à voix haute" hidden>
           <span aria-hidden="true">🔊</span> <span class="btn-label">Écouter</span>
         </button>
@@ -65,11 +68,57 @@
       <p class="shortcut-hint">Raccourci : <kbd>Espace</kbd> ou <kbd>Entrée</kbd> pour générer.</p>
       <p id="status" class="sr-only" role="status" aria-live="polite"></p>
     </section>
+
+    <section class="card daily" aria-labelledby="daily-title">
+      <div class="panel-head">
+        <h2 id="daily-title"><span aria-hidden="true">☀️</span> Phrase du jour</h2>
+        <time id="daily-date" class="daily-date"></time>
+      </div>
+      <p id="daily-text" class="daily-text">…</p>
+      <div class="item-actions">
+        <button id="daily-copy" class="btn btn-small" type="button" aria-label="Copier la phrase du jour">
+          <span aria-hidden="true">📋</span> <span class="btn-label">Copier</span>
+        </button>
+        <button id="daily-favorite" class="btn btn-small" type="button" aria-pressed="false" aria-label="Favori : phrase du jour">
+          <span class="fav-icon" aria-hidden="true">☆</span> <span class="btn-label">Favori</span>
+        </button>
+      </div>
+      <p class="hint">La même pour tout le monde, renouvelée chaque jour à minuit (UTC).</p>
+    </section>
+
+    <div class="panels">
+      <section class="card panel" aria-labelledby="favorites-title">
+        <div class="panel-head">
+          <h2 id="favorites-title" tabindex="-1"><span aria-hidden="true">⭐</span> Favoris <span id="favorites-count" class="count"></span></h2>
+        </div>
+        <ul id="favorites-list" class="item-list"></ul>
+        <p id="favorites-empty" class="empty">Aucun favori pour l’instant. Clique sur « Favori » pour garder une pépite.</p>
+      </section>
+
+      <section class="card panel" aria-labelledby="history-title">
+        <div class="panel-head">
+          <h2 id="history-title" tabindex="-1"><span aria-hidden="true">🕘</span> Historique</h2>
+          <button id="history-clear" class="btn btn-small btn-ghost" type="button" aria-label="Vider l’historique">Vider</button>
+        </div>
+        <ol id="history-list" class="item-list"></ol>
+        <p id="history-empty" class="empty">Tes 20 dernières phrases apparaîtront ici.</p>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
     <p>Fait avec du fromage et du JavaScript vanilla. Aucune phrase n’a été maltraitée.</p>
     <noscript><p>Ce site a besoin de JavaScript pour générer des phrases.</p></noscript>
   </footer>
+
+  <script>
+    // Opened as a local file: browsers block modules and fetch() there.
+    if (location.protocol === 'file:') {
+      var sentence = document.getElementById('sentence');
+      sentence.textContent = 'Ouvre ce site via un serveur local (ex. « python -m http.server ») : ' +
+        'les navigateurs bloquent le chargement des fichiers JSON en file://. Voir le README.';
+      sentence.className += ' is-error';
+    }
+  </script>
 </body>
 </html>
