@@ -215,6 +215,11 @@
 }
 
 /* The mode name: a small black tag stuck over the card's top edge. */
+/* Empty before the first sentence and after a load error. */
+[data-theme="stickers"] .kicker:empty {
+  display: none;
+}
+
 [data-theme="stickers"] .kicker {
   position: absolute;
   top: -0.95rem;
@@ -240,7 +245,7 @@
   --label: var(--grey);
   position: relative;
   display: inline-block;
-  max-width: calc(100% - 0.75em);
+  max-width: 100%;
   margin: 0.1em 0.04em;
   padding: 0 0.3em 0.06em;
   border: var(--border);
@@ -258,13 +263,17 @@
 [data-theme="stickers"] .chunk:is([data-slot="2"], [data-slot="6"]) .chunk-text { --label: var(--green); --tilt: -0.75deg; }
 [data-theme="stickers"] .chunk:is([data-slot="3"], [data-slot="7"]) .chunk-text { --label: var(--grey); --tilt: 1.75deg; }
 
-/* A piece and the punctuation glued to it share a line (see wrapGlued). */
+/* A piece and the text glued to it ("d’", a period, « and ») share a line
+   (see wrapGlued): a flex row where only the label shrinks, wrapping
+   inside itself, so the group never gets wider than the card. */
 [data-theme="stickers"] .glue {
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
 }
 
-[data-theme="stickers"] .glue .chunk-text {
-  white-space: normal;
+[data-theme="stickers"] .glue > .chunk {
+  min-width: 0;
 }
 
 [data-theme="stickers"] .chunk:hover .chunk-text {
@@ -529,5 +538,19 @@
   [data-theme="stickers"] :is(.btn, .mode-option span):hover,
   [data-theme="stickers"] .btn:active {
     transform: none;
+  }
+
+  [data-theme="stickers"] .chunk:hover .chunk-text {
+    transform: rotate(var(--tilt));
+    box-shadow: var(--shadow-small);
+  }
+
+  [data-theme="stickers"] .chunk.is-locked:hover .chunk-text {
+    transform: rotate(var(--tilt)) translate(3px, 3px);
+    box-shadow: none;
+  }
+
+  [data-theme="stickers"] :is(.chunk-text, .btn, .mode-option span) {
+    transition: none;
   }
 }
