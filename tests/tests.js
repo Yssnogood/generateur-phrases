@@ -320,6 +320,26 @@ function dataTests(words, modes, themes, page) {
     }
   });
 
+  test('data: per-theme mode names point to existing modes', () => {
+    const ids = new Set(modes.map((mode) => mode.id));
+    for (const theme of themes.themes) {
+      for (const [id, name] of Object.entries(theme.labels.mode ?? {})) {
+        assert(ids.has(id), `${theme.id}: label for unknown mode "${id}"`);
+        assert(typeof name === 'string' && name.trim() !== '', `${theme.id}: empty name for mode "${id}"`);
+      }
+    }
+  });
+
+  test('data: the scientific study mode has its templates and theme names', () => {
+    const etude = modes.find((mode) => mode.id === 'etude');
+    assert(etude, 'mode "etude" is missing');
+    assert(etude.templates.length >= 10, `only ${etude.templates.length} templates`);
+    const expected = { journal: 'Sciences', stickers: 'Étude sérieuse', minimal: 'étude scientifique' };
+    for (const theme of themes.themes) {
+      if (theme.id in expected) assertEqual(theme.labels.mode?.etude, expected[theme.id], `${theme.id}: mode name`);
+    }
+  });
+
   test('data: theme animations and backgrounds are valid', () => {
     for (const theme of themes.themes) {
       if ('animation' in theme) {
