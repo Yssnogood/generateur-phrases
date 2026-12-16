@@ -1,0 +1,94 @@
+{
+  "modes": [
+    {
+      "id": "libre",
+      "label": "Phrase libre",
+      "emoji": "🎲",
+      "hue": 265,
+      "templates": [
+        "{sujet} {verbe} {complement} {circonstance}.",
+        "{sujet} {verbe} {complement} {raison}.",
+        "{circonstance}, {sujet} {verbe_passe} {complement}.",
+        "{sujet} {verbe_passe} {complement} {circonstance}, {raison}.",
+        "Personne ne sait pourquoi, mais {sujet} {verbe} {complement} {circonstance}.",
+        "Il paraît que {sujet} {verbe_passe} {complement} {raison}."
+      ]
+    },
+    {
+      "id": "excuse",
+      "label": "Excuse bidon",
+      "emoji": "🙊",
+      "hue": 205,
+      "templates": [
+        "Désolé pour le retard, {sujet} {verbe_passe} {complement} {circonstance}.",
+        "Je ne pourrai pas venir : {sujet} {verbe} {complement} {raison}.",
+        "Ce n'est pas ma faute ! {sujet} {verbe_passe} {complement} {circonstance}.",
+        "Je n'ai pas pu rendre mon dossier parce que {sujet} {verbe_passe} {complement}.",
+        "Si je n'ai pas répondu, c'est que {sujet} {verbe_passe} {complement} {circonstance}.",
+        "Excusez mon absence, {sujet} {verbe_passe} {complement} et la situation est encore tendue."
+      ]
+    },
+    {
+      "id": "proverbe",
+      "label": "Proverbe détourné",
+      "emoji": "📜",
+      "hue": 25,
+      "templates": [
+        "Il ne faut pas {verbe_inf} {complement} {circonstance}.",
+        "Qui {verbe:sg} {complement} {verbe:sg} {complement}.",
+        "Mieux vaut {verbe_inf} {complement} que {verbe_inf} {complement}.",
+        "Les chiens aboient, {sujet} {verbe} {complement}.",
+        "Rien ne sert de {verbe_inf} {complement}, il faut {verbe_inf} {complement} {circonstance}.",
+        "Petit à petit, {sujet} {verbe} {complement}.",
+        "Après {complement}, le beau temps.",
+        "Tel est pris qui {verbe_passe:sg} {complement}.",
+        "{sujet} qui {verbe} {complement} {n'amasse|n'amassent} pas mousse."
+      ]
+    },
+    {
+      "id": "horoscope",
+      "label": "Horoscope absurde",
+      "emoji": "🔮",
+      "hue": 320,
+      "templates": [
+        "{signe} : aujourd'hui, {sujet} {verbe} {complement}. Restez sur vos gardes {circonstance}.",
+        "{signe} : les astres sont formels, {sujet} {verbe} {complement} {raison}.",
+        "{signe} : amour, travail, santé… tout dépend de {sujet}.",
+        "{signe} : Vénus vous conseille de {verbe_inf} {complement} {circonstance}.",
+        "{signe} : chiffre porte-bonheur 7, couleur du jour beige. Évitez {complement} {circonstance}.",
+        "{signe} : Mercure est rétrograde, donc {sujet} {verbe} {complement}. C'est normal."
+      ]
+    },
+    {
+      "id": "nanar",
+      "label": "Titre de film nanar",
+      "emoji": "🎬",
+      "hue": 0,
+      "templates": [
+        "{sujet} contre {complement}",
+        "La revanche de {sujet}",
+        "Le jour où {sujet} {verbe_passe} {complement}",
+        "{sujet} 2 : le retour de {complement}",
+        "Panique {circonstance} : {sujet} {verbe} {complement}",
+        "Il faut sauver {sujet}",
+        "Quand {sujet} {rencontre|rencontrent} {complement}",
+        "Les aventures extraordinaires de {sujet}",
+        "{sujet} {va|vont} à {lieu}"
+      ]
+    },
+    {
+      "id": "faitdivers",
+      "label": "Fait divers",
+      "emoji": "📰",
+      "hue": 175,
+      "templates": [
+        "{lieu} : {sujet} {verbe_passe} {complement} {circonstance}.",
+        "{lieu} : {sujet} {verbe} {complement} depuis trois semaines, la mairie ne réagit pas.",
+        "Insolite près de {lieu} : {sujet} {verbe_passe} {complement} {raison}.",
+        "{lieu} : {interpellé|interpellée|interpellés|interpellées} {circonstance}, {sujet} {affirme|affirment} avoir agi {raison}.",
+        "{lieu} : la gendarmerie recherche activement {sujet}, {vu|vue|vus|vues} pour la dernière fois {circonstance}.",
+        "Drame à {lieu} : {sujet} {verbe_passe} {complement} en direct à la télé."
+      ]
+    }
+  ]
+}
