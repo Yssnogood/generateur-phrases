@@ -5,7 +5,7 @@
  * Each placeholder becomes a numbered "slot" filled with an entry from a
  * word bank. A generated sentence is a plain, serializable object:
  *
- *   { modeId, templateIndex, parts, picks: { [slotIndex]: entry } }
+ *   { modeId, templateIndex, parts, picks: { [slotIndex]: entry }, keptTemplate }
  *
  * Text is produced later by grammar.js (realize), so a locked verb can still
  * agree with a newly drawn subject.
@@ -138,7 +138,9 @@ export function generateSentence({ words, mode, level = 2, rng = Math.random, pr
     used.add(entry);
   }
 
-  return { modeId: mode.id, templateIndex, parts, picks };
+  // keptTemplate tells the UI that the fixed words did not change
+  // (only unlocked slots need an entry animation).
+  return { modeId: mode.id, templateIndex, parts, picks, keptTemplate: keepTemplate };
 }
 
 /* ------------------------------------------------------------------ */
