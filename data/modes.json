@@ -3,8 +3,6 @@
     {
       "id": "libre",
       "label": "Phrase libre",
-      "emoji": "🎲",
-      "hue": 265,
       "templates": [
         "{sujet} {verbe} {complement} {circonstance}.",
         "{sujet} {verbe} {complement} {raison}.",
@@ -17,8 +15,6 @@
     {
       "id": "excuse",
       "label": "Excuse bidon",
-      "emoji": "🙊",
-      "hue": 205,
       "templates": [
         "Désolé pour le retard, {sujet} {verbe_passe} {complement} {circonstance}.",
         "Je ne pourrai pas venir : {sujet} {verbe} {complement} {raison}.",
@@ -31,8 +27,6 @@
     {
       "id": "proverbe",
       "label": "Proverbe détourné",
-      "emoji": "📜",
-      "hue": 25,
       "templates": [
         "Il ne faut pas {verbe_inf} {complement} {circonstance}.",
         "Qui {verbe:sg} {complement} {verbe:sg} {complement}.",
@@ -48,8 +42,6 @@
     {
       "id": "horoscope",
       "label": "Horoscope absurde",
-      "emoji": "🔮",
-      "hue": 320,
       "templates": [
         "{signe} : aujourd'hui, {sujet} {verbe} {complement}. Restez sur vos gardes {circonstance}.",
         "{signe} : les astres sont formels, {sujet} {verbe} {complement} {raison}.",
@@ -62,8 +54,6 @@
     {
       "id": "nanar",
       "label": "Titre de film nanar",
-      "emoji": "🎬",
-      "hue": 0,
       "templates": [
         "{sujet} contre {complement}",
         "La revanche de {sujet}",
@@ -79,8 +69,6 @@
     {
       "id": "faitdivers",
       "label": "Fait divers",
-      "emoji": "📰",
-      "hue": 175,
       "templates": [
         "{lieu} : {sujet} {verbe_passe} {complement} {circonstance}.",
         "{lieu} : {sujet} {verbe} {complement} depuis trois semaines, la mairie ne réagit pas.",
