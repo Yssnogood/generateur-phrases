@@ -191,18 +191,65 @@ function generate() {
  */
 function renderSentence() {
   const fragment = document.createDocumentFragment();
-  for (const chunk of state.chunks) {
-    if (chunk.slot === null) {
-      chunk.text.split(' ').forEach((word, i) => fragment.append(i === 0 ? chunk.sep : ' ', createWord(word)));
-    } else {
-      fragment.append(chunk.sep, createChunk(chunk, state.locked.has(chunk.slot)));
-    }
+  for (const group of groupGluedNodes(sentenceNodes(state.chunks))) {
+    fragment.append(group.sep, wrapGlued(group.nodes));
   }
   els.sentence.replaceChildren(fragment);
   els.sentence.classList.remove('is-error');
   els.kicker.textContent = currentMode().label;
   els.unlockAll.hidden = state.locked.size === 0;
   setPressed(els.favorite, isFavorite(state.favorites, currentText()));
+}
+
+/**
+ * The sentence as a flat list of nodes, each with the separator before it:
+ * one span per fixed word, one element per lockable piece.
+ * @returns {Array<{sep: string, node: Element}>}
+ */
+function sentenceNodes(chunks) {
+  const nodes = [];
+  for (const chunk of chunks) {
+    if (chunk.slot === null) {
+      chunk.text.split(' ').forEach((word, i) => nodes.push({ sep: i === 0 ? chunk.sep : ' ', node: createWord(word) }));
+    } else {
+      nodes.push({ sep: chunk.sep, node: createChunk(chunk, state.locked.has(chunk.slot)) });
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Groups nodes that touch without a breaking space between them ("qu’" and
+ * a piece, a piece and its period, a piece after « and a no-break space).
+ * @returns {Array<{sep: string, nodes: Element[]}>}
+ */
+function groupGluedNodes(nodes) {
+  const groups = [];
+  for (const { sep, node } of nodes) {
+    const glued = groups.length > 0 && !sep.includes(' ');
+    if (glued) groups.at(-1).nodes.push(document.createTextNode(sep), node);
+    else groups.push({ sep, nodes: [node] });
+  }
+  return groups;
+}
+
+/**
+ * A piece and the words glued to it go in a span.glue, so a theme that
+ * draws pieces as atomic boxes (tilted stickers) can keep them on one
+ * line: otherwise a period could be pushed alone onto the next line.
+ * The wrapper is outside the piece: punctuation stays plain, unclickable
+ * text, out of the piece's button.
+ */
+function wrapGlued(nodes) {
+  if (nodes.length === 1 || !nodes.some((node) => node.classList?.contains('chunk'))) {
+    const fragment = document.createDocumentFragment();
+    fragment.append(...nodes);
+    return fragment;
+  }
+  const glue = document.createElement('span');
+  glue.className = 'glue';
+  glue.append(...nodes);
+  return glue;
 }
 
 /** Fixed text, one span per word (animations work word by word or line by line). */
