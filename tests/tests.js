@@ -5,7 +5,7 @@
 import { realize, chunksToText, startsWithVowelSound } from '../js/grammar.js';
 import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
-  absurdityOf, mulberry32, slotsOf, dateKey,
+  absurdityOf, mulberry32, slotsOf, dateKey, fakeStat,
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
@@ -284,6 +284,104 @@ function dataTests(words, modes, themes, page) {
   });
 }
 
+function engineTests(words) {
+  const verb = (inf) => words.verbe.find((v) => v.inf === inf);
+  const generate = (template, banks, rng = Math.random, level = 3) =>
+    generateSentence({ words: { verbe: words.verbe, ...banks }, mode: { id: 't', templates: [template] }, level, rng });
+
+  test('engine: {stat} is a French percentage between 2 and 98', () => {
+    const rng = mulberry32(7);
+    let precise = 0;
+    for (let i = 0; i < 2000; i++) {
+      const { text } = fakeStat(rng);
+      const match = /^(\d{1,2})(?:,([1-9]))? %$/.exec(text);
+      assert(match, `bad format "${text}"`);
+      const value = Number(match[1]) + (match[2] ? Number(match[2]) / 10 : 0);
+      assert(value >= 2 && value <= 98, `out of range: ${text}`);
+      if (match[2]) precise++;
+    }
+    assert(precise > 400 && precise < 800, `${precise} precise values out of 2000`);
+  });
+
+  test('engine: {stat} renders with a no-break space and keeps the next word lowercase', () => {
+    assertEqual(render('{stat} de {sujet:pl} {verbe}.', { 0: { text: '73,4 %' }, 1: subject('les voisins', 'm', 'pl'), 2: verb('manger') }),
+      `73,4${NBSP}% des voisins mangent.`);
+    assertEqual(render('Selon un sondage, {stat} de {sujet} rit.', { 0: { text: '42 %' }, 1: subject('la population', 'f') }),
+      `Selon un sondage, 42${NBSP}% de la population rit.`);
+  });
+
+  test('engine: {stat} is a lockable slot, the same for a given seed', () => {
+    const a = generate('{stat} de rien.', {}, mulberry32(3));
+    const b = generate('{stat} de rien.', {}, mulberry32(3));
+    assertEqual(sentenceText(a), sentenceText(b), 'seeded');
+    const again = generateSentence({ words, mode: { id: 't', templates: ['{stat} de rien.'] }, previous: a, locked: new Set([0]) });
+    assert(again.picks[0] === a.picks[0], 'a locked stat changed');
+  });
+
+  test('engine: archetypes, historical figures and jobs are subjects', () => {
+    const banks = {
+      historique: [{ text: 'Napoléon', genre: 'm', nombre: 'sg' }],
+      archetype: [{ text: 'les influenceurs crypto', genre: 'm', nombre: 'pl' }],
+      metier: [{ text: 'une sommelière de soupe', genre: 'f', nombre: 'sg' }],
+    };
+    assertEqual(sentenceText(generate('{historique} {verbe_passe} hier.', banks)).split(' ')[1], 'a', 'historique singular');
+    assertEqual(sentenceText(generate('{archetype} {a|ont} ri.', banks)), 'Les influenceurs crypto ont ri.');
+    assertEqual(sentenceText(generate('{vu|vue|vus|vues} hier, {metier} dort.', banks)), 'Vue hier, une sommelière de soupe dort.');
+  });
+
+  test('engine: {bank:pl} and {bank:sg} draw entries of that number only', () => {
+    const banks = { sujet: [subject('le chat'), subject('les chats', 'm', 'pl'), subject('la poule', 'f')] };
+    for (let i = 0; i < 100; i++) {
+      assertEqual(generate('{sujet:pl}', banks).picks[0].nombre, 'pl', ':pl');
+      assertEqual(generate('{sujet:sg}', banks).picks[0].nombre, 'sg', ':sg');
+    }
+    // A verb keeps the forced number ({verbe:sg}), it has no "nombre" tag.
+    assert(generate('Qui {verbe:sg}', banks).picks[0].inf, 'verb with :sg');
+  });
+
+  test('engine: {sujet} mixes in the new subject banks, half the time the original', () => {
+    const banks = {
+      sujet: [subject('le chat')],
+      archetype: [subject('un influenceur crypto')],
+      historique: [subject('Napoléon')],
+      metier: [subject('un sommelier de soupe')],
+      complement: [subject('le maire')],
+      objet: [subject('un rond-point')],
+    };
+    const rng = mulberry32(11);
+    const counts = {};
+    let objects = 0;
+    for (let i = 0; i < 3000; i++) {
+      const sentence = generate('{sujet} voit {complement}.', banks, rng);
+      counts[sentence.picks[0].text] = (counts[sentence.picks[0].text] ?? 0) + 1;
+      if (sentence.picks[1].text === 'un rond-point') objects++;
+    }
+    assert(counts['le chat'] > 1300 && counts['le chat'] < 1700, `original subjects: ${counts['le chat']} / 3000`);
+    for (const text of ['un influenceur crypto', 'Napoléon', 'un sommelier de soupe']) {
+      assert(counts[text] > 300, `${text}: ${counts[text]}`);
+    }
+    assert(objects > 800 && objects < 1200, `objects as complements: ${objects} / 3000`);
+  });
+
+  test('engine: a missing bank of a mix is ignored', () => {
+    const banks = { sujet: [subject('le chat')], complement: [subject('le maire')] };
+    for (let i = 0; i < 50; i++) assertEqual(sentenceText(generate('{sujet} voit {complement}.', banks)), 'Le chat voit le maire.');
+  });
+
+  test('engine: a mix leaves out banks with nothing at the level', () => {
+    const banks = { sujet: [{ ...subject('le chat'), absurdite: 1 }], historique: [{ ...subject('Napoléon'), absurdite: 3 }] };
+    for (let i = 0; i < 100; i++) assertEqual(generate('{sujet}', banks, Math.random, 1).picks[0].text, 'le chat', 'level 1');
+    const seen = new Set();
+    for (let i = 0; i < 100; i++) seen.add(generate('{sujet}', banks, Math.random, 3).picks[0].text);
+    assert(seen.has('Napoléon'), 'level 3 should still use it');
+  });
+
+  test('engine: {sujet:pl} never draws from a bank without plurals', () => {
+    const banks = { sujet: [subject('les chats', 'm', 'pl')], historique: [subject('Napoléon')] };
+    for (let i = 0; i < 100; i++) assertEqual(generate('{sujet:pl}', banks).picks[0].text, 'les chats');
+  });
+}
+
 function stressTests(words, modes) {
   test('stress: 200 sentences per mode and level read as clean French', () => {
     const report = runStressCheck(words, modes, { count: 200 });
@@ -346,6 +444,7 @@ async function run() {
     suite('generator', () => generatorTests(data.words, data.modes));
     suite('data', () => dataTests(data.words, data.modes, data.themes, data.page));
     suite('animations', () => animationTests(data.words));
+    suite('engine', () => engineTests(data.words));
     suite('stress', () => stressTests(data.words, data.modes));
   }
   report();
