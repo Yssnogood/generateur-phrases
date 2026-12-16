@@ -6,7 +6,7 @@
  *   - elision (le → l’, de → d’, que → qu’…) with an "h aspiré" exception list,
  *   - contractions (de le → du, à le → au, de les → des, à les → aux),
  *   - capitalization and French typography (narrow no-break space before ! ? ;
- *     and no-break space before :).
+ *     and no-break space before : and %).
  *
  * The result is a list of "chunks": runs of text that belong either to a slot
  * of the template (lockable in the UI) or to the template's fixed text.
@@ -15,6 +15,12 @@
 const NBSP = ' ';   // no-break space, before ":" and inside « »
 const NNBSP = ' ';  // narrow no-break space, before ! ? ;
 const APOSTROPHE = '’';
+
+/**
+ * Banks whose entries can be the subject of a sentence: verbs and
+ * variants agree with the closest one (see findSubject).
+ */
+export const SUBJECT_BANKS = new Set(['sujet', 'archetype', 'historique', 'metier']);
 
 /** Words that lose their last vowel before a vowel sound. */
 const ELIDABLE = new Set([
@@ -125,7 +131,7 @@ export function chunksToText(chunks) {
  * otherwise the first one after it (e.g. "Interpellés ce matin, les voisins…").
  */
 function findSubject(parts, picks, index) {
-  const isSubject = (part) => part.kind === 'slot' && part.bank === 'sujet';
+  const isSubject = (part) => part.kind === 'slot' && SUBJECT_BANKS.has(part.bank);
   for (let i = index; i >= 0; i--) {
     if (isSubject(parts[i])) return picks[parts[i].index];
   }
@@ -156,7 +162,7 @@ function renderPart(part, picks, subject) {
 /**
  * Splits pieces into word tokens, remembering which slot each word comes from
  * and whether whitespace preceded it. Punctuation needing special spacing
- * (« » ! ? ; :) becomes its own token.
+ * (« » ! ? ; : %) becomes its own token.
  */
 function tokenize(pieces) {
   const tokens = [];
@@ -168,7 +174,7 @@ function tokenize(pieces) {
         space = true;
         continue;
       }
-      for (const sub of word.split(/([«»!?;:]+)/).filter(Boolean)) {
+      for (const sub of word.split(/([«»!?;:%]+)/).filter(Boolean)) {
         tokens.push({ text: sub, slot, space });
         space = false;
       }
@@ -226,11 +232,17 @@ function applyContractions(tokens) {
   return out;
 }
 
-/** Capitalizes the first letter of the text and after . ! ? */
+/**
+ * Capitalizes the first letter of the text and after . ! ?
+ * A sentence may start with a number ("42 % des voisins"): then nothing
+ * is capitalized.
+ */
 function capitalizeSentences(tokens) {
   let capitalizeNext = true;
   for (const token of tokens) {
-    if (capitalizeNext && /\p{L}/u.test(token.text)) {
+    if (capitalizeNext && /^\d/.test(token.text)) {
+      capitalizeNext = false;
+    } else if (capitalizeNext && /\p{L}/u.test(token.text)) {
       token.text = capitalizeFirstLetter(token.text);
       capitalizeNext = false;
     }
@@ -253,7 +265,7 @@ function separatorBefore(prev, token) {
   if (!prev) return '';
   const text = token.text;
   if (/^[!?;]/.test(text)) return NNBSP;
-  if (/^[:»]/.test(text)) return NBSP;
+  if (/^[:»%]/.test(text)) return NBSP;
   if (/«$/.test(prev.text)) return NBSP;
   if (/^[.,…)]/.test(text)) return '';
   return token.space ? ' ' : '';

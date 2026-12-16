@@ -22,7 +22,9 @@
  *   { kind: 'slot', name, bank, form, mod, index } from {verbe_passe:sg}
  *
  * Placeholder syntax: {bank}, {bank_form}, {bank:sg} or {bank_form:pl}.
- * Bank names therefore must not contain "_".
+ * Bank names therefore must not contain "_". On a verb, :sg / :pl forces
+ * the number; on a bank whose entries have "nombre", it only draws
+ * entries of that number ({sujet:pl} → a plural subject).
  */
 export function parseTemplate(template) {
   const parts = [];
@@ -56,6 +58,59 @@ export function slotsOf(parts) {
 /* ------------------------------------------------------------------ */
 /* Random picking                                                      */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Placeholders that draw from several banks, with a weight per bank.
+ * {sujet} takes its original bank half the time, otherwise an archetype,
+ * a historical figure or a job; {complement} sometimes takes an object.
+ * A bank missing from words.json is simply left out.
+ */
+const BANK_MIXES = {
+  sujet: [['sujet', 3], ['archetype', 1], ['historique', 1], ['metier', 1]],
+  complement: [['complement', 2], ['objet', 1]],
+};
+
+/** Placeholders whose value is generated, not drawn from a bank. */
+const GENERATED = {
+  stat: fakeStat,
+};
+
+/**
+ * A fake statistic, French style: "42 %" or, 3 times out of 10, a
+ * ridiculously precise "73,4 %". Between 2 and 98. The space before "%"
+ * becomes a no-break space in grammar.js.
+ */
+export function fakeStat(rng = Math.random) {
+  if (rng() < 0.3) {
+    let tenths = 21 + Math.floor(rng() * 959); // 2,1 … 97,9
+    if (tenths % 10 === 0) tenths += 1;         // never "45,0"
+    return { text: `${Math.floor(tenths / 10)},${tenths % 10} %` };
+  }
+  return { text: `${2 + Math.floor(rng() * 97)} %` };
+}
+
+/**
+ * Entries of the given number ("sg" or "pl") when the bank tags its
+ * entries with "nombre"; banks without that tag (verbs…) are kept whole.
+ */
+function filterByNumber(entries, number) {
+  if (!number || !entries?.some((entry) => entry?.nombre)) return entries;
+  return entries.filter((entry) => entry?.nombre === number);
+}
+
+/** The entry of one slot: generated, or drawn from its bank (or mix of banks). */
+function pickForSlot(words, slot, level, rng, used) {
+  if (GENERATED[slot.bank]) return GENERATED[slot.bank](rng);
+  const number = slot.mod === 'sg' || slot.mod === 'pl' ? slot.mod : null;
+  const candidates = (BANK_MIXES[slot.bank] ?? [[slot.bank, 1]])
+    .map(([bank, weight]) => [filterByNumber(words[bank], number), weight])
+    .filter(([entries]) => entries?.length);
+  if (candidates.length === 0) return null;
+  const [entries] = candidates.length === 1
+    ? candidates[0]
+    : candidates[weightedIndex(candidates.map(([, weight]) => weight), rng)];
+  return pickEntry(entries, level, rng, used);
+}
 
 /** Absurdity level of an entry (1 = realistic … 3 = nonsense). */
 export function absurdityOf(entry) {
@@ -132,7 +187,7 @@ export function generateSentence({ words, mode, level = 2, rng = Math.random, pr
 
   for (const slot of slotsOf(parts)) {
     if (slot.index in picks) continue;
-    const entry = pickEntry(words[slot.bank], level, rng, used);
+    const entry = pickForSlot(words, slot, level, rng, used);
     if (entry == null) console.warn(`Unknown or empty word bank: "${slot.bank}"`);
     picks[slot.index] = entry;
     used.add(entry);
