@@ -8,6 +8,7 @@ import {
   absurdityOf, mulberry32, slotsOf, dateKey,
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
+import { findTextIssue, sentenceText, runStressCheck } from './check.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -70,28 +71,6 @@ const subject = (text, genre = 'm', nombre = 'sg') => ({ text, genre, nombre });
 
 function render(template, picks) {
   return chunksToText(realize(parseTemplate(template), picks));
-}
-
-function sentenceText(sentence) {
-  return chunksToText(realize(sentence.parts, sentence.picks));
-}
-
-const ELIDABLE = new Set(['le', 'la', 'de', 'que']);
-
-/** Returns a description of the first typographic/grammar problem, or null. */
-function findTextIssue(text) {
-  const plain = text.replaceAll(NBSP, ' ').replaceAll(NNBSP, ' ');
-  if (/[{}[\]']/.test(text)) return 'leftover placeholder or straight apostrophe';
-  if (/ {2}| [,.]/.test(plain)) return 'bad spacing';
-  if (!/^\p{Lu}/u.test(text)) return 'no capital letter';
-  if (/(^|[^\p{L}])(de|à) les?(?![\p{L}])/iu.test(plain)) return 'missed contraction';
-  const tokens = plain.split(' ');
-  for (let i = 0; i < tokens.length - 1; i++) {
-    if (ELIDABLE.has(tokens[i].toLowerCase()) && startsWithVowelSound(tokens[i + 1])) {
-      return `missed elision "${tokens[i]} ${tokens[i + 1]}"`;
-    }
-  }
-  return null;
 }
 
 async function fetchJSON(path) {
@@ -184,7 +163,9 @@ function generatorTests(words, modes) {
 
   test('generator: the text checker catches known mistakes', () => {
     const wrong = ['Il rêve de un pigeon.', 'Il parle à le maire.', 'Le portrait de hippopotame.',
-      'pas de majuscule.', 'Un  espace.', 'Une {fuite}.'];
+      'pas de majuscule.', 'Un  espace.', 'Une {fuite}.', 'Il rêve de des chaussettes.',
+      'Il pense à les impôts.', 'On verra si il pleut.', 'Je ne aime pas ça.', "L'apostrophe.",
+      'Un [inconnu].', 'Une virgule , mal placée.'];
     for (const text of wrong) assert(findTextIssue(text), `not caught: ${text}`);
     assertEqual(findTextIssue('Le portrait du homard.'), null, 'false positive');
   });
@@ -302,6 +283,14 @@ function dataTests(words, modes, themes, page) {
   });
 }
 
+function stressTests(words, modes) {
+  test('stress: 200 sentences per mode and level read as clean French', () => {
+    const report = runStressCheck(words, modes, { count: 200 });
+    const failures = report.flatMap(({ mode, problems }) => problems.map((p) => `[${mode}] ${p.issue}: ${p.text}`));
+    assert(failures.length === 0, `${failures.length} problems (details: tests/check.html)\n${failures.slice(0, 5).join('\n')}`);
+  });
+}
+
 function animationTests(words) {
   test('animations: the word pool holds unique real words', () => {
     const pool = buildWordPool(words);
@@ -356,6 +345,7 @@ async function run() {
     suite('generator', () => generatorTests(data.words, data.modes));
     suite('data', () => dataTests(data.words, data.modes, data.themes, data.page));
     suite('animations', () => animationTests(data.words));
+    suite('stress', () => stressTests(data.words, data.modes));
   }
   report();
 }
