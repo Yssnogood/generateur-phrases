@@ -2,7 +2,7 @@
  * tests.js — tiny in-browser test runner, no dependencies.
  * Checks the grammar engine, the generator and the integrity of the data.
  */
-import { realize, chunksToText, startsWithVowelSound, SUBJECT_BANKS } from '../js/grammar.js';
+import { realize, chunksToText, startsWithVowelSound, SUBJECT_BANKS, entryText } from '../js/grammar.js';
 import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
   absurdityOf, mulberry32, slotsOf, dateKey, fakeStat, GENERATED_BANKS,
@@ -240,7 +240,11 @@ function dataTests(words, modes, themes, page) {
       assert(v.inf && v.sg && v.pl && v.passe, `verb "${v.inf}"`);
     }
     for (const entries of Object.values(words)) {
-      for (const e of entries) assert([1, 2, 3].includes(e.absurdite), `absurdite of ${JSON.stringify(e)}`);
+      // A plain string, or an object without "absurdite", is level 1 (see the README).
+      for (const e of entries) {
+        if (typeof e === 'string' || !('absurdite' in e)) continue;
+        assert([1, 2, 3].includes(e.absurdite), `absurdite of ${JSON.stringify(e)}`);
+      }
     }
   });
 
@@ -270,13 +274,14 @@ function dataTests(words, modes, themes, page) {
   });
 
   test('data: places come with their preposition, transitions end with , or :', () => {
-    for (const e of words.lieu) assert(/^(à|au|aux|en|dans|sur|sous|près|chez|devant|derrière|par) /.test(e.text), `lieu "${e.text}"`);
-    for (const e of words.liaison) assert(/[,:]$/.test(e.text), `liaison "${e.text}"`);
+    // Simple banks may hold plain strings (see the README): read them with entryText.
+    for (const text of words.lieu.map(entryText)) assert(/^(à|au|aux|en|dans|sur|sous|près|chez|devant|derrière|par) /.test(text), `lieu "${text}"`);
+    for (const text of words.liaison.map(entryText)) assert(/[,:]$/.test(text), `liaison "${text}"`);
   });
 
   test('data: banks mixed into one placeholder share no entry', () => {
     for (const group of [[...SUBJECT_BANKS], ['complement', 'objet']]) {
-      const texts = group.flatMap((bank) => (words[bank] ?? []).map((e) => e.text.toLowerCase()));
+      const texts = group.flatMap((bank) => (words[bank] ?? []).map((e) => entryText(e).toLowerCase()));
       const dupes = texts.filter((text, i) => texts.indexOf(text) !== i);
       assertEqual(dupes.join(', '), '', `duplicates across ${group.join(', ')}`);
     }
@@ -284,11 +289,13 @@ function dataTests(words, modes, themes, page) {
 
   test('data: entry texts are clean and unique within their bank', () => {
     for (const [bank, entries] of Object.entries(words)) {
-      const texts = entries.map((e) => e.text ?? e.inf);
-      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
-      for (const text of texts) {
+      const texts = entries.map((e) => e.inf ?? entryText(e));
+      for (const [i, text] of texts.entries()) {
+        // Empty: an object without "text" (or "inf"), e.g. a typo in the key.
+        assert(text !== '', `${bank}: entry without text ${JSON.stringify(entries[i])}`);
         assert(text === text.trim() && !/ {2}|[.]$/.test(text), `${bank}: "${text}"`);
       }
+      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
     }
   });
 
