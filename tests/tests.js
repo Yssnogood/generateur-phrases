@@ -75,6 +75,24 @@ function sentenceText(sentence) {
   return chunksToText(realize(sentence.parts, sentence.picks));
 }
 
+const ELIDABLE = new Set(['le', 'la', 'de', 'que']);
+
+/** Returns a description of the first typographic/grammar problem, or null. */
+function findTextIssue(text) {
+  const plain = text.replaceAll(NBSP, ' ').replaceAll(NNBSP, ' ');
+  if (/[{}[\]']/.test(text)) return 'leftover placeholder or straight apostrophe';
+  if (/ {2}| [,.]/.test(plain)) return 'bad spacing';
+  if (!/^\p{Lu}/u.test(text)) return 'no capital letter';
+  if (/(^|[^\p{L}])(de|à) les?(?![\p{L}])/iu.test(plain)) return 'missed contraction';
+  const tokens = plain.split(' ');
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (ELIDABLE.has(tokens[i].toLowerCase()) && startsWithVowelSound(tokens[i + 1])) {
+      return `missed elision "${tokens[i]} ${tokens[i + 1]}"`;
+    }
+  }
+  return null;
+}
+
 async function fetchJSON(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
@@ -146,21 +164,28 @@ function grammarTests(words) {
 function generatorTests(words, modes) {
   test('generator: every template of every mode renders clean French', () => {
     const problems = [];
+    const rng = mulberry32(2026); // seeded: a failure can be replayed
     for (const mode of modes) {
-      for (let level = 1; level <= 3; level++) {
-        for (let i = 0; i < 60; i++) {
-          const text = sentenceText(generateSentence({ words, mode, level }));
-          const plain = text.replaceAll(NBSP, ' ').replaceAll(NNBSP, ' ');
-          const bad =
-            /[{}[\]']/.test(text) || / {2}| [,.]/.test(plain) ||
-            /(^|[^\p{L}])(de|à) les?(?![\p{L}])/iu.test(plain) ||
-            /(^|[^\p{L}])(le|la|de|que) [aeiouéèêàâîôû]/iu.test(plain) ||
-            !/^\p{Lu}/u.test(text);
-          if (bad) problems.push(text);
+      // One single-template mode per template, so none of them can be skipped.
+      for (const template of mode.templates) {
+        const single = { ...mode, templates: [template] };
+        for (let level = 1; level <= 3; level++) {
+          for (let i = 0; i < 20; i++) {
+            const text = sentenceText(generateSentence({ words, mode: single, level, rng }));
+            const issue = findTextIssue(text);
+            if (issue) problems.push(`${issue}: ${text}`);
+          }
         }
       }
     }
     assert(problems.length === 0, problems.slice(0, 5).join('\n'));
+  });
+
+  test('generator: the text checker catches known mistakes', () => {
+    const wrong = ['Il rêve de un pigeon.', 'Il parle à le maire.', 'Le portrait de hippopotame.',
+      'pas de majuscule.', 'Un  espace.', 'Une {fuite}.'];
+    for (const text of wrong) assert(findTextIssue(text), `not caught: ${text}`);
+    assertEqual(findTextIssue('Le portrait du homard.'), null, 'false positive');
   });
 
   test('generator: picks respect the absurdity level', () => {
@@ -252,6 +277,7 @@ function dataTests(words, modes, themes, page) {
     const keys = new Set();
     for (const el of doc.querySelectorAll('[data-label]')) keys.add(el.dataset.label.split('.')[0]);
     for (const el of doc.querySelectorAll('[data-label-aria]')) keys.add(el.dataset.labelAria);
+    assert(keys.size > 10, `only ${keys.size} label keys found in index.html`);
     for (const theme of themes.themes) {
       for (const key of keys) assert(key in theme.labels, `${theme.id}: missing label "${key}"`);
       assertEqual(theme.labels.niveaux?.length, 3, `${theme.id}: niveaux`);
@@ -263,19 +289,38 @@ function dataTests(words, modes, themes, page) {
 /* Main                                                                */
 /* ------------------------------------------------------------------ */
 
+async function fetchText(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  return response.text();
+}
+
+/** Runs a suite; an error outside test() fails this suite only. */
+function suite(name, fn) {
+  try {
+    fn();
+  } catch (error) {
+    results.push({ name: `${name}: suite setup`, ok: false, detail: error.message });
+  }
+}
+
 async function run() {
+  let data;
   try {
     const [words, modesFile, themes, page] = await Promise.all([
       fetchJSON('../data/words.json'),
       fetchJSON('../data/modes.json'),
       fetchJSON('../data/themes.json'),
-      fetch('../index.html').then((r) => r.text()),
+      fetchText('../index.html'),
     ]);
-    grammarTests(words);
-    generatorTests(words, modesFile.modes);
-    dataTests(words, modesFile.modes, themes, page);
+    data = { words, modes: modesFile.modes, themes, page };
   } catch (error) {
     results.push({ name: 'loading test data', ok: false, detail: error.message });
+  }
+  if (data) {
+    suite('grammar', () => grammarTests(data.words));
+    suite('generator', () => generatorTests(data.words, data.modes));
+    suite('data', () => dataTests(data.words, data.modes, data.themes, data.page));
   }
   report();
 }
