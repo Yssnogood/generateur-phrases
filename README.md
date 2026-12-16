@@ -1,8 +1,8 @@
 # Générateur de phrases absurdes
 
 A small, 100% static website that generates absurd French sentences by combining
-tagged word banks (subject + verb + complement + circumstance + reason) with
-templates, while taking care of French grammar: agreement, elision, contractions
+tagged word banks (subject + verb + complement + circumstance + reason, and
+fifteen banks in all) with templates, while taking care of French grammar: agreement, elision, contractions
 and typography. Three visual themes, switchable at any time.
 
 **Live site:** https://yssnogood.github.io/generateur-phrases/
@@ -11,8 +11,11 @@ Vanilla HTML / CSS / JavaScript (ES modules). No framework, no build step, no np
 
 ## Features
 
-- **Six modes**: free sentence, lame excuse, twisted proverb, absurd horoscope,
-  B-movie title, local news brief.
+- **Seven modes**: free sentence, lame excuse, twisted proverb, absurd horoscope,
+  B-movie title, local news brief, scientific study. A theme can give a mode
+  its own name (the scientific study is « Sciences » in the journal).
+- **Fake statistics**: `{stat}` gives a percentage between 2 and 98, now and
+  then a ridiculously precise one ("73,4 %"), with French typography.
 - **Locking**: every piece of the sentence is a real button. Click a piece to
   lock it (SVG padlock): the next generation only redraws the others. A locked
   verb still agrees with a new subject.
@@ -57,6 +60,15 @@ dependency-free test page checks the grammar engine, the generator, the
 animations helpers and the integrity of every JSON file (bank sizes, tags,
 placeholders, theme labels).
 
+It also runs a **stress check**: 200 sentences per mode and per absurdity
+level, each one scanned for a leftover placeholder, a double space, an
+uncontracted "de le", "à le", "de les" or "à les", a missed elision after
+le/la/de/que (and a few more), a missing capital or a straight apostrophe.
+For the full report, open http://localhost:8000/tests/check.html (one table per
+mode, the first problems and a few samples); `?count=500&seed=7` changes the
+size and the seed. On either page, the console also offers
+`stressCheck()` or `stressCheck({ count: 500 })`.
+
 ## Deploy on GitHub Pages
 
 1. Push the repository to GitHub (branch `main`).
@@ -99,7 +111,10 @@ gh api -X POST repos/{owner}/generateur-phrases/pages -f "source[branch]=main" -
 │   ├── words.json          Tagged word banks
 │   ├── modes.json          Templates per mode
 │   └── themes.json         Name, wording and options of each theme
-├── tests/                  In-browser test page
+├── tests/
+│   ├── index.html          In-browser test page (tests.js)
+│   ├── check.html          Stress check report, 200 sentences per mode
+│   └── check.js            The text checker shared by both pages
 ├── .nojekyll               Serve files as is on GitHub Pages
 └── README.md
 ```
@@ -107,14 +122,59 @@ gh api -X POST repos/{owner}/generateur-phrases/pages -f "source[branch]=main" -
 ## Adding words
 
 `data/words.json` is an object of **banks**. The bank name is the placeholder
-name used in templates (`{sujet}` draws from the `sujet` bank).
+name used in templates (`{maladie}` draws from the `maladie` bank).
 
-| Bank           | Entry format                                                                 |
-| -------------- | ---------------------------------------------------------------------------- |
-| `sujet`        | `{ "text": "un pigeon dépressif", "genre": "m", "nombre": "sg", "absurdite": 2 }` |
-| `verbe`        | `{ "inf": "manger", "sg": "mange", "pl": "mangent", "passe": "a mangé", "absurdite": 1 }` |
-| `complement`   | `{ "text": "le hamster du voisin", "genre": "m", "nombre": "sg", "absurdite": 2 }` |
-| `circonstance`, `raison`, `signe`, `lieu` | `{ "text": "sous la pluie", "absurdite": 1 }`     |
+| Bank           | Holds                                                  | Example |
+| -------------- | ------------------------------------------------------ | ------- |
+| `sujet`        | Subjects (people, animals, things)                     | « un pigeon dépressif » |
+| `archetype`    | Recognizable character types, subjects                 | « un influenceur crypto » |
+| `historique`   | Historical figures, subjects                           | « Vercingétorix » |
+| `metier`       | Oddly specific jobs, subjects                          | « un sommelier de soupe » |
+| `verbe`        | Verbs (see the format below)                           | « manger » |
+| `complement`   | Objects of the verb                                    | « le hamster du voisin » |
+| `objet`        | Everyday objects, also objects of the verb             | « un tupperware sans couvercle » |
+| `circonstance` | When and how                                           | « sous la pluie » |
+| `raison`       | Why                                                    | « pour faire plaisir à sa mère » |
+| `lieu`         | Places, preposition included                           | « dans un Ikea de Belgique » |
+| `ville`        | Town names, for news datelines                         | « Brive-la-Gaillarde » |
+| `maladie`      | Made-up illnesses                                      | « une crise aiguë de flemmingite » |
+| `source`       | Fake sources                                           | « d’après mon kiné » |
+| `liaison`      | Transitions, ending with `,` or `:`                    | « coup de théâtre : » |
+| `signe`        | Zodiac signs, real and made up                         | « Scorpion ascendant Tartiflette » |
+
+Entry formats:
+
+```json
+{ "text": "un pigeon dépressif", "genre": "m", "nombre": "sg", "absurdite": 2 }
+{ "inf": "manger", "sg": "mange", "pl": "mangent", "passe": "a mangé", "absurdite": 1 }
+{ "text": "sous la pluie", "absurdite": 1 }
+```
+
+The first one is for the subject banks (`sujet`, `archetype`, `historique`,
+`metier`) and for `complement`, `objet` and `maladie`; the last one for every
+other bank.
+
+**Mixed placeholders.** Two placeholders draw from several banks, so new
+banks show up in every old template:
+
+- `{sujet}`: half the time the `sujet` bank, otherwise `archetype`,
+  `historique` or `metier` (one sixth each).
+- `{complement}`: two thirds `complement`, one third `objet`.
+
+`{archetype}`, `{objet}` and the others still draw from their own bank only.
+The mix skips a bank with nothing at the chosen absurdity level, or with
+nothing of the requested number for `{sujet:pl}`. To change the weights, edit
+`BANK_MIXES` in `js/generator.js`; keep an entry in only one bank of a mix
+(the tests page checks it).
+
+**Content rules.** The site is meant to be shared, so:
+
+- `archetype` describes types, never a real living person.
+- `historique` holds people dead long ago (before 1950), and none known for
+  mass crimes.
+- `maladie` holds invented illnesses only, never a real one.
+- Countries and towns are settings (`lieu`, `ville`), never a target: no entry
+  and no template generalizes about a people or a nationality.
 
 Tips:
 
@@ -128,10 +188,13 @@ Tips:
   `passe` ("a mangé" → "ont mangé"). For anything irregular, add `"passe_pl"`.
 - `genre` (`m`/`f`) and `nombre` (`sg`/`pl`) are needed on subjects, since
   verbs and variants agree with them.
+- Plural subjects start with "les" ("les huîtres du réveillon"), so that
+  "{stat} de {sujet:pl}" reads "48 % des huîtres…". The tests page checks it.
 - A new bank is just a new key, e.g. `"animal": [...]`, then use `{animal}` in a
   template. Bank names must not contain `_`. Entries of simple banks may also be
   plain strings.
-- Keep at least 30 entries per bank: the tests page checks it.
+- Keep at least 30 entries per bank (35 for the banks added with the study
+  mode): the tests page checks it.
 
 ## Adding a mode
 
@@ -147,13 +210,34 @@ Add an object to the `modes` array of `data/modes.json`:
 }
 ```
 
-`id` is a unique identifier, `label` is shown in the modes menu of every theme.
+`id` is a unique identifier, `label` is the name shown in the modes menu and
+above the sentence. A theme may rename a mode with `labels.mode.<id>` in
+`data/themes.json` (see [Adding a theme](#adding-a-theme)); otherwise `label`
+is used.
+
+Current modes:
+
+| `id`         | `label`             | journal          | stickers         | minimal              |
+| ------------ | ------------------- | ---------------- | ---------------- | -------------------- |
+| `libre`      | Phrase libre        |                  |                  |                      |
+| `excuse`     | Excuse bidon        |                  |                  |                      |
+| `proverbe`   | Proverbe détourné   |                  |                  |                      |
+| `horoscope`  | Horoscope absurde   |                  |                  |                      |
+| `nanar`      | Titre de film nanar |                  |                  |                      |
+| `faitdivers` | Fait divers         |                  |                  |                      |
+| `etude`      | Étude scientifique  | Sciences         | Étude sérieuse   | étude scientifique   |
+
+An empty cell means the theme uses `label` (minimal writes every mode in
+lowercase with CSS).
 
 ### Template syntax
 
 | Placeholder              | Meaning                                                              |
 | ------------------------ | -------------------------------------------------------------------- |
-| `{sujet}`                | An entry from the `sujet` bank (any bank name works)                 |
+| `{maladie}`              | An entry from the `maladie` bank (any bank name works)               |
+| `{sujet}`, `{complement}`| A mix of several banks (see [Adding words](#adding-words))           |
+| `{sujet:pl}`             | Only entries of that number (`:sg` or `:pl`), from any bank          |
+| `{stat}`                 | A fake percentage: "48 %", sometimes "73,4 %"                        |
 | `{verbe}`                | Verb in the present tense, agreeing with the subject                 |
 | `{verbe_passe}`          | Verb in the past tense (passé composé), agreeing with the subject    |
 | `{verbe_inf}`            | Verb in the infinitive                                               |
@@ -161,8 +245,11 @@ Add an object to the `modes` array of `data/modes.json`:
 | `{a\|ont}`               | Variant by number: singular \| plural                                |
 | `{vu\|vue\|vus\|vues}`   | Variant by gender and number: m. sg \| f. sg \| m. pl \| f. pl       |
 
-Agreement uses the closest `{sujet}` before the placeholder, or the first one
-after it when there is none before ("Interpellée ce matin, une mouette…").
+Agreement uses the closest subject before the placeholder (`{sujet}`,
+`{archetype}`, `{historique}` or `{metier}`), or the first one after it when
+there is none before ("Interpellée ce matin, une mouette…"). Put a variant
+before or right after its subject: a variant placed after an object still
+agrees with the subject.
 
 ## Adding a theme
 
@@ -203,7 +290,9 @@ from the active theme, and every `data-label-aria="key"` its `aria-label`.
 Give every key (copy the list of an existing theme): the tests page fails
 when one is missing. A key whose value is `""` hides its element in that theme
 (the minimal theme has no tagline this way). `niveaux` is the list of the three
-absurdity level names.
+absurdity level names. The optional `mode` object renames modes in this theme,
+e.g. `"mode": { "etude": "Sciences" }`; the tests page checks that each key is
+an existing mode id.
 
 `"default"` at the top of the file is the theme of a first visit. If you change
 it, also change the two variables under the "Keep in sync" comment (theme id
@@ -280,8 +369,9 @@ remember which slot they come from, then applies, in order:
    de + des → de.
 3. **Capitalization** at the start of the text and after `. ! ?`.
 4. **French typography**: narrow no-break space before `! ? ;`, no-break space
-   before `:` and inside `« »`, no space before `,` and `.`; straight
-   apostrophes become `’`.
+   before `:` and `%` and inside `« »`, no space before `,` and `.`; straight
+   apostrophes become `’`. A sentence that opens with a number ("48 % des…")
+   is left as is.
 
 To add an h aspiré word, append its stem to `H_ASPIRE` in `js/grammar.js`.
 
