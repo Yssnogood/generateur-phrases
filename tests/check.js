@@ -9,8 +9,9 @@
 import { realize, chunksToText, startsWithVowelSound } from '../js/grammar.js';
 import { generateSentence, mulberry32 } from '../js/generator.js';
 
-const NBSP = ' ';
-const NNBSP = ' ';
+// Escapes, not literal characters: an editor or a copy cannot turn them into plain spaces.
+const NBSP = '\u00A0';
+const NNBSP = '\u202F';
 
 /** Words that must elide before a vowel sound (le ornithorynque → l’ornithorynque). */
 const ELIDABLE = new Set(['le', 'la', 'de', 'que', 'ne', 'je', 'me', 'te', 'se']);

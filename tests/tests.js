@@ -165,7 +165,8 @@ function generatorTests(words, modes) {
     const wrong = ['Il rêve de un pigeon.', 'Il parle à le maire.', 'Le portrait de hippopotame.',
       'pas de majuscule.', 'Un  espace.', 'Une {fuite}.', 'Il rêve de des chaussettes.',
       'Il pense à les impôts.', 'On verra si il pleut.', 'Je ne aime pas ça.', "L'apostrophe.",
-      'Un [inconnu].', 'Une virgule , mal placée.'];
+      'Un [inconnu].', 'Une virgule , mal placée.',
+      `Bref${NBSP}, il dort.`, `Il rêve «${NBSP}de${NBSP}un pigeon${NBSP}».`];
     for (const text of wrong) assert(findTextIssue(text), `not caught: ${text}`);
     assertEqual(findTextIssue('Le portrait du homard.'), null, 'false positive');
   });
