@@ -11,6 +11,7 @@
     { "text": "les voisins d'en face", "genre": "m", "nombre": "pl", "absurdite": 1 },
     { "text": "le chat de la boulangère", "genre": "m", "nombre": "sg", "absurdite": 1 },
     { "text": "Gérard de la compta", "genre": "m", "nombre": "sg", "absurdite": 1 },
+    { "text": "le syndic de copropriété", "genre": "m", "nombre": "sg", "absurdite": 1 },
     { "text": "un pigeon dépressif", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "le hibou de la voisine", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "une mouette syndiquée", "genre": "f", "nombre": "sg", "absurdite": 2 },
@@ -23,6 +24,8 @@
     { "text": "le GPS de ma tante", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "un hérisson sous caféine", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "un algorithme jaloux", "genre": "m", "nombre": "sg", "absurdite": 2 },
+    { "text": "une loutre en télétravail", "genre": "f", "nombre": "sg", "absurdite": 2 },
+    { "text": "les mimes du centre-ville", "genre": "m", "nombre": "pl", "absurdite": 2 },
     { "text": "une licorne en burn-out", "genre": "f", "nombre": "sg", "absurdite": 3 },
     { "text": "un ornithorynque millionnaire", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "les escargots révolutionnaires", "genre": "m", "nombre": "pl", "absurdite": 3 },
@@ -35,7 +38,8 @@
     { "text": "le homard qui hante la cantine", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "deux pingouins en costume trois-pièces", "genre": "m", "nombre": "pl", "absurdite": 3 },
     { "text": "un sanglier végan", "genre": "m", "nombre": "sg", "absurdite": 3 },
-    { "text": "les huîtres du réveillon", "genre": "f", "nombre": "pl", "absurdite": 3 }
+    { "text": "les huîtres du réveillon", "genre": "f", "nombre": "pl", "absurdite": 3 },
+    { "text": "un robot aspirateur mélancolique", "genre": "m", "nombre": "sg", "absurdite": 3 }
   ],
 
   "verbe": [
@@ -51,6 +55,7 @@
     { "inf": "photographier", "sg": "photographie", "pl": "photographient", "passe": "a photographié", "absurdite": 1 },
     { "inf": "caresser", "sg": "caresse", "pl": "caressent", "passe": "a caressé", "absurdite": 1 },
     { "inf": "ignorer superbement", "sg": "ignore superbement", "pl": "ignorent superbement", "passe": "a superbement ignoré", "absurdite": 1 },
+    { "inf": "relire", "sg": "relit", "pl": "relisent", "passe": "a relu", "absurdite": 1 },
     { "inf": "rêver de", "sg": "rêve de", "pl": "rêvent de", "passe": "a rêvé de", "absurdite": 2 },
     { "inf": "adopter", "sg": "adopte", "pl": "adoptent", "passe": "a adopté", "absurdite": 2 },
     { "inf": "kidnapper", "sg": "kidnappe", "pl": "kidnappent", "passe": "a kidnappé", "absurdite": 2 },
@@ -66,6 +71,7 @@
     { "inf": "faire un câlin à", "sg": "fait un câlin à", "pl": "font un câlin à", "passe": "a fait un câlin à", "absurdite": 2 },
     { "inf": "interviewer", "sg": "interviewe", "pl": "interviewent", "passe": "a interviewé", "absurdite": 2 },
     { "inf": "mettre aux enchères", "sg": "met aux enchères", "pl": "mettent aux enchères", "passe": "a mis aux enchères", "absurdite": 2 },
+    { "inf": "recycler", "sg": "recycle", "pl": "recyclent", "passe": "a recyclé", "absurdite": 2 },
     { "inf": "épouser", "sg": "épouse", "pl": "épousent", "passe": "a épousé", "absurdite": 3 },
     { "inf": "provoquer en duel", "sg": "provoque en duel", "pl": "provoquent en duel", "passe": "a provoqué en duel", "absurdite": 3 },
     { "inf": "hypnotiser", "sg": "hypnotise", "pl": "hypnotisent", "passe": "a hypnotisé", "absurdite": 3 },
@@ -76,7 +82,9 @@
     { "inf": "chanter une sérénade à", "sg": "chante une sérénade à", "pl": "chantent une sérénade à", "passe": "a chanté une sérénade à", "absurdite": 3 },
     { "inf": "envoyer une lettre d'amour à", "sg": "envoie une lettre d'amour à", "pl": "envoient une lettre d'amour à", "passe": "a envoyé une lettre d'amour à", "absurdite": 3 },
     { "inf": "aspirer", "sg": "aspire", "pl": "aspirent", "passe": "a aspiré", "absurdite": 3 },
-    { "inf": "bénir", "sg": "bénit", "pl": "bénissent", "passe": "a béni", "absurdite": 3 }
+    { "inf": "bénir", "sg": "bénit", "pl": "bénissent", "passe": "a béni", "absurdite": 3 },
+    { "inf": "déclarer sa flamme à", "sg": "déclare sa flamme à", "pl": "déclarent sa flamme à", "passe": "a déclaré sa flamme à", "absurdite": 3 },
+    { "inf": "apprendre le tango à", "sg": "apprend le tango à", "pl": "apprennent le tango à", "passe": "a appris le tango à", "absurdite": 3 }
   ],
 
   "complement": [
@@ -92,6 +100,7 @@
     { "text": "une baguette pas assez cuite", "genre": "f", "nombre": "sg", "absurdite": 1 },
     { "text": "une poignée de confettis", "genre": "f", "nombre": "sg", "absurdite": 1 },
     { "text": "les factures d'électricité", "genre": "f", "nombre": "pl", "absurdite": 1 },
+    { "text": "le planning de la semaine", "genre": "m", "nombre": "sg", "absurdite": 1 },
     { "text": "les chaussettes orphelines", "genre": "f", "nombre": "pl", "absurdite": 2 },
     { "text": "le hamster du voisin", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "un cactus timide", "genre": "m", "nombre": "sg", "absurdite": 2 },
@@ -105,6 +114,8 @@
     { "text": "un dinosaure en peluche", "genre": "m", "nombre": "sg", "absurdite": 2 },
     { "text": "une raclette géante", "genre": "f", "nombre": "sg", "absurdite": 2 },
     { "text": "un banc de sardines", "genre": "m", "nombre": "sg", "absurdite": 2 },
+    { "text": "un rouleau de papier bulle", "genre": "m", "nombre": "sg", "absurdite": 2 },
+    { "text": "les horoscopes de l'année dernière", "genre": "m", "nombre": "pl", "absurdite": 2 },
     { "text": "le haricot magique", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "la Joconde", "genre": "f", "nombre": "sg", "absurdite": 3 },
     { "text": "une soucoupe volante", "genre": "f", "nombre": "sg", "absurdite": 3 },
@@ -114,7 +125,8 @@
     { "text": "le dernier dodo", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "l'hippopotame du zoo", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "le Père Noël", "genre": "m", "nombre": "sg", "absurdite": 3 },
-    { "text": "une montagne de purée", "genre": "f", "nombre": "sg", "absurdite": 3 }
+    { "text": "une montagne de purée", "genre": "f", "nombre": "sg", "absurdite": 3 },
+    { "text": "une fusée en pâte à sel", "genre": "f", "nombre": "sg", "absurdite": 3 }
   ],
 
   "circonstance": [
@@ -130,6 +142,8 @@
     { "text": "en rentrant du travail", "absurdite": 1 },
     { "text": "devant toute la classe", "absurdite": 1 },
     { "text": "pendant que tout le monde regardait ailleurs", "absurdite": 1 },
+    { "text": "pendant la pause café", "absurdite": 1 },
+    { "text": "en pleine assemblée générale", "absurdite": 1 },
     { "text": "en pleine messe de minuit", "absurdite": 2 },
     { "text": "pendant une visio avec le PDG", "absurdite": 2 },
     { "text": "au beau milieu d'un mariage", "absurdite": 2 },
@@ -142,6 +156,7 @@
     { "text": "au cours d'une émission de télé-achat", "absurdite": 2 },
     { "text": "en plein concours de pétanque", "absurdite": 2 },
     { "text": "un soir de pleine lune", "absurdite": 2 },
+    { "text": "sur l'air de la Macarena", "absurdite": 2 },
     { "text": "pendant une éclipse solaire", "absurdite": 3 },
     { "text": "à dos de chameau", "absurdite": 3 },
     { "text": "en apesanteur", "absurdite": 3 },
@@ -150,7 +165,8 @@
     { "text": "en récitant l'alphabet à l'envers", "absurdite": 3 },
     { "text": "à la lueur d'une bougie parfum raclette", "absurdite": 3 },
     { "text": "à bord d'un sous-marin en carton", "absurdite": 3 },
-    { "text": "en pyjama de licorne", "absurdite": 3 }
+    { "text": "en pyjama de licorne", "absurdite": 3 },
+    { "text": "au sommet d'un phare breton", "absurdite": 3 }
   ],
 
   "raison": [
@@ -164,6 +180,7 @@
     { "text": "pour impressionner les voisins", "absurdite": 1 },
     { "text": "par excès de zèle", "absurdite": 1 },
     { "text": "pour gagner un pari stupide", "absurdite": 1 },
+    { "text": "pour tester la patience du voisinage", "absurdite": 1 },
     { "text": "pour une sombre histoire de fromage", "absurdite": 2 },
     { "text": "afin d'apaiser un goéland en colère", "absurdite": 2 },
     { "text": "à la demande expresse de sa grand-mère", "absurdite": 2 },
@@ -178,6 +195,8 @@
     { "text": "parce que c'était écrit dans le marc de café", "absurdite": 2 },
     { "text": "pour obtenir son badge de scout", "absurdite": 2 },
     { "text": "en hommage à son poisson rouge disparu", "absurdite": 2 },
+    { "text": "parce que le chat avait l'air d'accord", "absurdite": 2 },
+    { "text": "pour une affaire de raclette mal partagée", "absurdite": 2 },
     { "text": "pour prouver que la Terre a la forme d'un croissant", "absurdite": 3 },
     { "text": "parce qu'une voix dans le frigo l'avait demandé", "absurdite": 3 },
     { "text": "pour échapper à une secte de lutins", "absurdite": 3 },
@@ -185,7 +204,8 @@
     { "text": "pour une raison que la science ignore encore", "absurdite": 3 },
     { "text": "sur ordre du roi des pigeons", "absurdite": 3 },
     { "text": "pour plaire à un extraterrestre", "absurdite": 3 },
-    { "text": "afin de rétablir l'équilibre cosmique des chaussettes", "absurdite": 3 }
+    { "text": "afin de rétablir l'équilibre cosmique des chaussettes", "absurdite": 3 },
+    { "text": "afin de communiquer avec les dauphins", "absurdite": 3 }
   ],
 
   "signe": [
