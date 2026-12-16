@@ -1,0 +1,29 @@
+/* ==========================================================================
+   Theme "minimal": giant type, plain background changing on every
+   generation (data-bg="0…7" on <html>, see "backgrounds" in themes.json).
+   Starter version: colors and fonts. The layout comes with its own PR.
+   ========================================================================== */
+
+[data-theme="minimal"] {
+  --page-bg: #f2ede4;
+  --ink: #1a1a1a;
+  --muted: currentColor;
+  --accent: currentColor;
+  --focus: currentColor;
+  --panel-bg: var(--page-bg);
+  --backdrop: rgb(0 0 0 / 0.35);
+  --font-title: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-text: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-theme="minimal"] body {
+  font-family: var(--font-text);
+  font-size: 13px;
+}
+
+[data-theme="minimal"] .sentence {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 8vw, 6.75rem);
+  line-height: 1;
+}

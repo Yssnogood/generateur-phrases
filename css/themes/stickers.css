@@ -1,0 +1,28 @@
+/* ==========================================================================
+   Theme "stickers": neo-brutalism.
+   Starter version: colors and fonts. The layout comes with its own PR.
+   ========================================================================== */
+
+[data-theme="stickers"] {
+  --page-bg: #ffde59;
+  --ink: #111111;
+  --muted: #2b2b2b;
+  --accent: #111111;
+  --accent-ink: #ffde59;
+  --focus: #111111;
+  --panel-bg: #ffffff;
+  --backdrop: rgb(17 17 17 / 0.55);
+  --font-title: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --font-text: "Space Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-theme="stickers"] body {
+  font-family: var(--font-text);
+}
+
+[data-theme="stickers"] .sentence {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4.5vw, 3.4rem);
+  line-height: 1.2;
+}

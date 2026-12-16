@@ -1,0 +1,29 @@
+/* ==========================================================================
+   Theme "journal": a satirical daily front page.
+   Starter version: colors and fonts. The layout comes with its own PR.
+   ========================================================================== */
+
+[data-theme="journal"] {
+  --page-bg: #f4efe6;
+  --ink: #151515;
+  --muted: #4a4540;
+  --accent: #c41e17;
+  --accent-ink: #f4efe6;
+  --focus: #c41e17;
+  --panel-bg: #f4efe6;
+  --backdrop: rgb(21 21 21 / 0.5);
+  --font-title: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-text: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-label: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-theme="journal"] body {
+  font-family: var(--font-text);
+}
+
+[data-theme="journal"] .sentence {
+  font-family: var(--font-title);
+  font-weight: 900;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.05;
+}
