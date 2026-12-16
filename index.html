@@ -85,7 +85,7 @@
       <section class="headline" aria-labelledby="sentence-heading">
         <h2 id="sentence-heading" class="sr-only" data-label="phraseGeneree">Phrase générée</h2>
         <p id="sentence-kicker" class="kicker"></p>
-        <p id="sentence" class="sentence" tabindex="-1">Chargement…</p>
+        <p id="sentence" class="sentence" tabindex="-1" aria-describedby="lock-help">Chargement…</p>
         <p id="lock-help" class="help" data-label="aide">Cliquez sur un morceau du titre pour le garder sous scellés.</p>
       </section>
 
@@ -143,6 +143,7 @@
 
     <footer class="colophon">
       <p data-label="colophon">Imprimé en JavaScript vanilla. Aucune phrase n’a été vérifiée.</p>
+      <noscript><p>Ce site a besoin de JavaScript pour générer des phrases.</p></noscript>
     </footer>
   </div>
 
@@ -178,7 +179,7 @@
       <section class="archives-section" aria-labelledby="history-title">
         <div class="archives-section-head">
           <h3 id="history-title" class="archives-subtitle" data-label="historique">Éditions précédentes</h3>
-          <button id="history-clear" class="btn btn-quiet btn-small" type="button" data-label="vider">Vider</button>
+          <button id="history-clear" class="btn btn-quiet btn-small" type="button" data-label="vider" data-label-aria="viderHistorique" aria-label="Vider l’historique">Vider</button>
         </div>
         <ol id="history-list" class="item-list"></ol>
         <p id="history-empty" class="empty" data-label="historiqueVide">Les 20 dernières phrases apparaîtront ici.</p>
