@@ -1,7 +1,10 @@
 /* ==========================================================================
    Theme "minimal": giant type, plain background changing on every
    generation (data-bg="0…7" on <html>, see "backgrounds" in themes.json).
-   Starter version: colors and fonts. The layout comes with its own PR.
+   Instrument Serif for the sentence, JetBrains Mono 13px for everything
+   else. One line at the top (site name, modes, archives, theme), one line
+   at the bottom (keyboard help, copy, keep, listen, absurdity in 3 dots).
+   The sentence of the day lives in the archives panel only.
    ========================================================================== */
 
 [data-theme="minimal"] {
@@ -10,15 +13,21 @@
   --muted: currentColor;
   --accent: currentColor;
   --accent-ink: var(--page-bg);
-  --focus: currentColor;
+  /* Focus rings are drawn outside the control, on the page background:
+     the ink color keeps them visible even on an inverted (pressed) button. */
+  --focus: var(--ink);
   --panel-bg: var(--page-bg);
+  --panel-width: 30rem;
   --backdrop: rgb(0 0 0 / 0.35);
+  --rule: 1px solid currentColor;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
   --font-title: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-text: "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
 
 /* Background palette, one pair per data-bg value. Every pair has a
-   contrast ratio of at least 4.5:1 (lowest: 5.6:1, vermilion). */
+   contrast ratio of at least 4.5:1 (lowest: 5.6:1, vermilion). No text
+   is ever dimmed with opacity, so every text keeps these ratios. */
 [data-theme="minimal"][data-bg="0"] { --page-bg: #f2ede4; --ink: #1a1a1a; } /* paper    14.9:1 */
 [data-theme="minimal"][data-bg="1"] { --page-bg: #ff5a36; --ink: #1a1a1a; } /* vermilion 5.6:1 */
 [data-theme="minimal"][data-bg="2"] { --page-bg: #1f3a5f; --ink: #f2ede4; } /* navy      9.9:1 */
@@ -31,11 +40,384 @@
 [data-theme="minimal"] body {
   font-family: var(--font-text);
   font-size: 13px;
+  line-height: 1.5;
+  transition: background-color 300ms ease, color 300ms ease, opacity 100ms ease;
+}
+
+[data-theme="minimal"] ::selection {
+  background: var(--ink);
+  color: var(--page-bg);
+}
+
+/* ---------- Things this theme leaves out ---------- */
+
+[data-theme="minimal"] :is(.edition, .tagline, .kicker, .daily, .colophon) {
+  display: none;
+}
+
+/* Still read by screen readers: the help (aria-describedby) and the
+   modes legend (the mode names speak for themselves on screen). */
+[data-theme="minimal"] :is(.help, .modes-legend) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Text buttons: no icons, except the star that shows "kept". */
+[data-theme="minimal"] :is(.toolbar, .utilities) .icon:not(.icon-star) {
+  display: none;
+}
+
+/* ---------- Page frame: top line, sentence, bottom line ---------- */
+
+/* Three columns shared by the header (through subgrid) and the modes:
+   site name | modes | archives and theme. */
+[data-theme="minimal"] .app {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-rows: auto 1fr;
+  column-gap: 1.5rem;
+  width: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0 var(--gutter);
+}
+
+[data-theme="minimal"] .masthead {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 4rem;
+}
+
+[data-theme="minimal"] .site-title {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+[data-theme="minimal"] .utility-bar {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+[data-theme="minimal"] .utilities {
+  gap: 0.5rem 1.5rem;
+}
+
+[data-theme="minimal"] .modes {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+[data-theme="minimal"] .stage {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-rows: 1fr auto;
+  gap: 0;
+}
+
+/* Narrower windows: the modes move to a second line under the first. */
+@media (max-width: 85rem) {
+  [data-theme="minimal"] .app {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 1rem;
+  }
+
+  [data-theme="minimal"] .utility-bar {
+    grid-column: 2;
+  }
+
+  [data-theme="minimal"] .modes {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  [data-theme="minimal"] .stage {
+    grid-row: 3;
+  }
+}
+
+/* Phones: site name and archives, then the theme switcher, then the
+   modes. The two wrapper divs step aside (display: contents, no role
+   lost: they are plain divs) so their items can wrap in the header. */
+@media (max-width: 40rem) {
+  [data-theme="minimal"] .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 1rem;
+    padding-top: 0.5rem;
+  }
+
+  [data-theme="minimal"] :is(.utility-bar, .utilities) {
+    display: contents;
+  }
+
+  [data-theme="minimal"] .site-title {
+    order: -1;
+  }
+
+  [data-theme="minimal"] .theme-switcher {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- Shared look of the small text controls ---------- */
+
+[data-theme="minimal"] :is(.btn, .theme-option, .mode-option span, .level span) {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.3em;
+}
+
+[data-theme="minimal"] :is(.btn, .theme-option, .mode-option span):hover {
+  text-decoration: underline 1px;
+}
+
+/* Chosen or done: underlined, like a selected word. */
+[data-theme="minimal"] :is(.theme-option[aria-pressed="true"], .mode-option input:checked + span) {
+  text-decoration: underline 1px;
+}
+
+[data-theme="minimal"] :is(.btn[aria-pressed="true"], .btn.is-done, .btn.is-failed) {
+  padding: 0 0.5em;
+  background: var(--ink);
+  color: var(--page-bg);
+}
+
+[data-theme="minimal"] .btn-icon {
+  width: 44px;
+}
+
+/* Favorites count as "(2)"; the brackets are not read aloud. */
+[data-theme="minimal"] .badge {
+  min-width: 0;
+  padding: 0;
+}
+
+[data-theme="minimal"] .badge::before { content: "(" / ""; }
+[data-theme="minimal"] .badge::after { content: ")" / ""; }
+
+[data-theme="minimal"] .theme-switcher {
+  gap: 0 0.9rem;
+}
+
+[data-theme="minimal"] .theme-options {
+  gap: 0 0.9rem;
+}
+
+[data-theme="minimal"] .theme-option {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---------- Modes menu ---------- */
+
+[data-theme="minimal"] .mode-list {
+  flex-wrap: nowrap;
+  gap: 0 1rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* On its own line (see the 85rem query above) the menu wraps instead:
+   every mode stays visible. */
+@media (max-width: 85rem) {
+  [data-theme="minimal"] .mode-list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+[data-theme="minimal"] .mode-option span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  text-transform: lowercase;
+}
+
+[data-theme="minimal"] .mode-option input:focus-visible + span {
+  outline-offset: -3px;
+}
+
+/* ---------- The sentence ---------- */
+
+[data-theme="minimal"] .headline {
+  align-self: center;
+  padding: clamp(2rem, 8vh, 6rem) 0;
 }
 
 [data-theme="minimal"] .sentence {
+  max-width: 15em;
   font-family: var(--font-title);
   font-weight: 400;
-  font-size: clamp(2.6rem, 8vw, 6.75rem);
+  font-size: clamp(2.75rem, 7.2vw + 0.5rem, 6.75rem);
   line-height: 1;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+[data-theme="minimal"] .chunk-text {
+  text-decoration: underline 0.035em transparent;
+  text-underline-offset: 0.12em;
+  transition: text-decoration-color 150ms ease;
+}
+
+[data-theme="minimal"] .chunk:hover .chunk-text {
+  text-decoration-color: currentColor;
+  text-decoration-style: dotted;
+}
+
+/* Locked piece: italic and underlined. */
+[data-theme="minimal"] .chunk.is-locked .chunk-text {
+  font-style: italic;
+  text-decoration-color: currentColor;
+  text-decoration-style: solid;
+}
+
+[data-theme="minimal"] .chunk .lock-icon {
+  width: 0.3em;
+  height: 0.3em;
+  margin-right: 0.08em;
+  vertical-align: 0.55em;
+  stroke-width: 2;
+}
+
+[data-theme="minimal"] .chunk-toggle:focus-visible + .chunk-text {
+  outline-width: 2px;
+  outline-offset: 0.08em;
+}
+
+/* ---------- Bottom line ---------- */
+
+[data-theme="minimal"] .controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2rem;
+  padding: 0.5rem 0 1rem;
+}
+
+[data-theme="minimal"] .toolbar {
+  gap: 0 1.75rem;
+}
+
+/* The primary button's label is the keyboard help ("espace pour générer"). */
+[data-theme="minimal"] .btn-primary {
+  font-weight: 500;
+}
+
+[data-theme="minimal"] .absurdity {
+  display: flex;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin-left: auto;
+}
+
+[data-theme="minimal"] .absurdity-legend {
+  float: left;
+}
+
+[data-theme="minimal"] .absurdity-options {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+/* Three dots, filled up to the chosen level. The level's name stays in
+   the label for screen readers; it is only hidden from view. */
+[data-theme="minimal"] .level span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  font-size: 0;
+}
+
+[data-theme="minimal"] .level span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+[data-theme="minimal"] :is(.level:has(input:checked), .level:has(~ .level input:checked)) span::before {
+  background: currentColor;
+}
+
+[data-theme="minimal"] .shortcuts {
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  [data-theme="minimal"] .shortcuts {
+    display: none;
+  }
+}
+
+/* ---------- Archives panel ---------- */
+
+[data-theme="minimal"] .archives {
+  border-left: var(--rule);
+}
+
+[data-theme="minimal"] .archives-inner {
+  padding: 0.5rem var(--gutter) 2.5rem;
+  gap: 2.5rem;
+}
+
+[data-theme="minimal"] .archives-head {
+  min-height: 4rem;
+}
+
+[data-theme="minimal"] .archives-title {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+[data-theme="minimal"] .archives-subtitle {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+[data-theme="minimal"] .archives-section-head .btn {
+  min-height: 44px;
+}
+
+[data-theme="minimal"] .archives-daily .daily-text {
+  margin: 0.75rem 0 0.25rem;
+  font-family: var(--font-title);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+[data-theme="minimal"] .item {
+  border-top: var(--rule);
+}
+
+[data-theme="minimal"] .item-text {
+  font-family: var(--font-title);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+[data-theme="minimal"] .empty {
+  margin-top: 0.5rem;
 }
