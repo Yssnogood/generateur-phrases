@@ -4,11 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Générateur de phrases absurdes</title>
+  <meta name="description" content="Génère des phrases absurdes en français : excuses bidon, proverbes détournés, horoscopes, titres de nanars et faits divers.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Générateur de phrases absurdes</h1>
-    <p>En construction…</p>
+  <a class="skip-link" href="#sentence">Aller à la phrase</a>
+
+  <header class="site-header">
+    <h1>Générateur de phrases <span class="accent">absurdes</span></h1>
+    <p class="tagline">100 % inutiles, 100 % françaises, 0 % vérifiées.</p>
+  </header>
+
+  <main class="layout">
+    <section class="card generator" aria-labelledby="generator-title">
+      <h2 id="generator-title" class="sr-only">Générateur</h2>
+
+      <fieldset class="modes">
+        <legend>Mode</legend>
+        <div id="mode-list" class="chips"></div>
+      </fieldset>
+
+      <div class="sentence-wrap">
+        <p id="sentence" class="sentence" tabindex="-1" aria-describedby="lock-hint">Chargement…</p>
+        <p id="lock-hint" class="hint">Clique sur un morceau de la phrase pour le verrouiller 🔒 : « Générer » ne relancera que les autres.</p>
+      </div>
+
+      <div class="actions">
+        <button id="generate" class="btn btn-primary" type="button">
+          <span aria-hidden="true">🎲</span> Générer
+        </button>
+        <button id="copy" class="btn" type="button" aria-label="Copier la phrase">
+          <span aria-hidden="true">📋</span> <span class="btn-label">Copier</span>
+        </button>
+        <button id="speak" class="btn" type="button" aria-label="Lire la phrase à voix haute" hidden>
+          <span aria-hidden="true">🔊</span> <span class="btn-label">Écouter</span>
+        </button>
+        <button id="unlock-all" class="btn btn-ghost" type="button" hidden>
+          <span aria-hidden="true">🔓</span> Tout déverrouiller
+        </button>
+      </div>
+
+      <div class="absurdity">
+        <label for="absurdity">
+          Niveau d’absurdité : <strong id="absurdity-label">Bizarre</strong>
+        </label>
+        <input id="absurdity" type="range" min="1" max="3" step="1" value="2" aria-valuetext="Bizarre">
+        <div class="scale" aria-hidden="true">
+          <span>Réaliste</span><span>Bizarre</span><span>N’importe quoi</span>
+        </div>
+      </div>
+
+      <p class="shortcut-hint">Raccourci : <kbd>Espace</kbd> ou <kbd>Entrée</kbd> pour générer.</p>
+      <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <p>Fait avec du fromage et du JavaScript vanilla. Aucune phrase n’a été maltraitée.</p>
+    <noscript><p>Ce site a besoin de JavaScript pour générer des phrases.</p></noscript>
+  </footer>
 </body>
 </html>
