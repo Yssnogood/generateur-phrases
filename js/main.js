@@ -190,33 +190,53 @@ function generate() {
  * fixed template words become plain <span class="word">s.
  */
 function renderSentence() {
-  const fragment = document.createDocumentFragment();
+  const builder = createSentenceBuilder();
   for (const chunk of state.chunks) {
-    if (chunk.sep) fragment.append(chunk.sep);
     if (chunk.slot === null) {
-      fragment.append(...createWords(chunk.text));
+      chunk.text.split(' ').forEach((word, i) => builder.add(createWord(word), i === 0 ? chunk.sep : ' '));
     } else {
-      fragment.append(createChunk(chunk, state.locked.has(chunk.slot)));
+      builder.add(createChunk(chunk, state.locked.has(chunk.slot)), chunk.sep);
     }
   }
-  els.sentence.replaceChildren(fragment);
+  els.sentence.replaceChildren(builder.fragment);
   els.sentence.classList.remove('is-error');
   els.kicker.textContent = currentMode().label;
   els.unlockAll.hidden = state.locked.size === 0;
   setPressed(els.favorite, isFavorite(state.favorites, currentText()));
 }
 
+/**
+ * Appends sentence elements with their separators. Browsers may break a
+ * line right after a <button> even where the text forbids it (before "."
+ * or a no-break space). So a word glued to a piece (no normal space in
+ * between) goes inside that piece's button, as a .chunk-trail.
+ */
+function createSentenceBuilder() {
+  const fragment = document.createDocumentFragment();
+  let last = null;
+  return {
+    fragment,
+    add(element, sep) {
+      const glued = last?.classList.contains('chunk') && element.classList.contains('word') && !sep.includes(' ');
+      if (glued) {
+        const trail = document.createElement('span');
+        trail.className = 'chunk-trail';
+        trail.textContent = sep + element.textContent;
+        last.append(trail);
+        return;
+      }
+      fragment.append(sep, element);
+      last = element;
+    },
+  };
+}
+
 /** Fixed text, one span per word (animations work word by word or line by line). */
-function createWords(text) {
-  const nodes = [];
-  text.split(' ').forEach((word, i) => {
-    if (i > 0) nodes.push(' ');
-    const span = document.createElement('span');
-    span.className = 'word';
-    span.textContent = word;
-    nodes.push(span);
-  });
-  return nodes;
+function createWord(text) {
+  const span = document.createElement('span');
+  span.className = 'word';
+  span.textContent = text;
+  return span;
 }
 
 function createChunk(chunk, locked) {
@@ -227,11 +247,12 @@ function createChunk(chunk, locked) {
   button.setAttribute('aria-pressed', String(locked));
   button.setAttribute('aria-describedby', 'lock-help');
 
+  // .chunk-text carries the visual style, so it hugs the words line by line.
   const text = document.createElement('span');
   text.className = 'chunk-text';
-  text.textContent = chunk.text;
+  text.append(createIcon('i-lock', 'lock-icon'), chunk.text);
 
-  button.append(createIcon('i-lock', 'lock-icon'), text);
+  button.append(text);
   return button;
 }
 
