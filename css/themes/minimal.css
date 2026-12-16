@@ -9,12 +9,24 @@
   --ink: #1a1a1a;
   --muted: currentColor;
   --accent: currentColor;
+  --accent-ink: var(--page-bg);
   --focus: currentColor;
   --panel-bg: var(--page-bg);
   --backdrop: rgb(0 0 0 / 0.35);
   --font-title: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-text: "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
+
+/* Background palette, one pair per data-bg value. Every pair has a
+   contrast ratio of at least 4.5:1 (lowest: 5.6:1, vermilion). */
+[data-theme="minimal"][data-bg="0"] { --page-bg: #f2ede4; --ink: #1a1a1a; } /* paper    14.9:1 */
+[data-theme="minimal"][data-bg="1"] { --page-bg: #ff5a36; --ink: #1a1a1a; } /* vermilion 5.6:1 */
+[data-theme="minimal"][data-bg="2"] { --page-bg: #1f3a5f; --ink: #f2ede4; } /* navy      9.9:1 */
+[data-theme="minimal"][data-bg="3"] { --page-bg: #b8f35a; --ink: #1a1a1a; } /* lime     13.3:1 */
+[data-theme="minimal"][data-bg="4"] { --page-bg: #7a1f3d; --ink: #f2ede4; } /* wine      8.6:1 */
+[data-theme="minimal"][data-bg="5"] { --page-bg: #9ec5ff; --ink: #1a1a1a; } /* sky       9.9:1 */
+[data-theme="minimal"][data-bg="6"] { --page-bg: #0f5c4d; --ink: #f2ede4; } /* forest    6.8:1 */
+[data-theme="minimal"][data-bg="7"] { --page-bg: #ffc8dd; --ink: #1a1a1a; } /* pink     12.1:1 */
 
 [data-theme="minimal"] body {
   font-family: var(--font-text);

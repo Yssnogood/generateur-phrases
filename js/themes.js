@@ -17,7 +17,7 @@
  *
  * Emits a "themechange" event on document after every switch.
  */
-import { saveData } from './storage.js';
+import { loadData, saveData } from './storage.js';
 
 const STORAGE_KEY = 'theme';
 const STYLESHEET_TIMEOUT_MS = 3000;
@@ -58,6 +58,7 @@ export async function initThemes() {
     ensureStylesheet(current);
   }
   ensureFonts(current); // no-op when the head script already added them
+  refreshSavedChoice();
   applyLabels();
   renderSwitcher();
   nextBackground();
@@ -70,25 +71,44 @@ export async function initThemes() {
 /* ------------------------------------------------------------------ */
 
 let requestedId = null;
+let swapQueue = Promise.resolve();
 
 /**
  * Activates a theme: loads its stylesheet and fonts first (no flash of
  * unstyled content), then swaps with a 200 ms fade, saves the choice
- * and notifies the page.
+ * and notifies the page. The last request always wins.
  */
 export async function setTheme(id) {
   const theme = findTheme(id);
-  if (!theme || theme === current) return;
-  requestedId = id;
+  if (!theme) return;
+  requestedId = id; // also cancels a pending switch when going back to `current`
+  if (theme === current) return;
 
   await Promise.all([
     waitForStylesheet(ensureStylesheet(theme)),
     waitForFonts(theme),
   ]);
-  if (requestedId !== id) return; // a newer request won (fast T presses)
 
-  await fade(() => activate(theme));
+  // One swap at a time, and only for the latest request.
+  swapQueue = swapQueue.then(async () => {
+    if (requestedId !== id || theme === current) return;
+    await fade(() => activate(theme));
+    saveChoice(theme);
+  });
+  await swapQueue;
+}
+
+function saveChoice(theme) {
   saveData(STORAGE_KEY, { id: theme.id, fonts: theme.fonts ?? '' });
+}
+
+/**
+ * The head script trusts the saved fonts URL. If themes.json changed it
+ * since (new deploy), store the new one for the next visit.
+ */
+function refreshSavedChoice() {
+  const saved = loadData(STORAGE_KEY, null);
+  if (saved?.id === current.id && saved.fonts !== (current.fonts ?? '')) saveChoice(current);
 }
 
 /** Next theme in themes.json order (used by the T shortcut). */
@@ -246,12 +266,17 @@ export function ensureStylesheet(theme) {
   });
 }
 
-/** Adds the theme's Google Fonts stylesheet, only when the theme is used. */
+/**
+ * Adds the theme's Google Fonts stylesheet, only when the theme is used.
+ * A link written from an outdated saved URL is pointed at the current one.
+ */
 function ensureFonts(theme) {
   if (!theme.fonts) return null;
-  return ensureLink(`link[data-theme-fonts="${theme.id}"]`, theme.fonts, (link) => {
-    link.dataset.themeFonts = theme.id;
+  const link = ensureLink(`link[data-theme-fonts="${theme.id}"]`, theme.fonts, (newLink) => {
+    newLink.dataset.themeFonts = theme.id;
   });
+  if (link.getAttribute('href') !== theme.fonts) link.setAttribute('href', theme.fonts);
+  return link;
 }
 
 function ensureLink(selector, href, tag) {
@@ -277,15 +302,44 @@ function waitForStylesheet(link) {
 }
 
 /**
- * Loads the fonts CSS, then the font files themselves for the families
- * listed in the URL, so the new theme appears with its real typefaces.
+ * Loads the fonts CSS, then the font files themselves (every weight and
+ * style listed in the URL), so the new theme appears with its real typefaces.
  */
 async function waitForFonts(theme) {
   const link = ensureFonts(theme);
   if (!link) return;
   await waitForStylesheet(link);
   if (!document.fonts?.load) return;
-  const families = new URL(theme.fonts).searchParams.getAll('family').map((f) => f.split(':')[0]);
-  const loads = families.map((family) => document.fonts.load(`1em "${family}"`).catch(() => {}));
+  const loads = parseFontFaces(theme.fonts).map(({ family, weight, style }) =>
+    document.fonts.load(`${style} ${weight} 1em "${family}"`).catch(() => {}),
+  );
   await Promise.race([Promise.all(loads), wait(FONT_TIMEOUT_MS)]);
+}
+
+/**
+ * Faces requested by a Google Fonts css2 URL.
+ * "Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400" gives
+ * Newsreader normal 400 and italic 400.
+ */
+export function parseFontFaces(url) {
+  const faces = [];
+  for (const spec of new URL(url).searchParams.getAll('family')) {
+    const [family, axesSpec] = spec.split(':');
+    if (!axesSpec) {
+      faces.push({ family, weight: 400, style: 'normal' });
+      continue;
+    }
+    const [axes, values] = axesSpec.split('@');
+    const names = axes.split(',');
+    for (const tuple of values.split(';')) {
+      const parts = tuple.split(',');
+      const pick = (name) => parts[names.indexOf(name)];
+      faces.push({
+        family,
+        weight: names.includes('wght') ? pick('wght') : 400,
+        style: pick('ital') === '1' ? 'italic' : 'normal',
+      });
+    }
+  }
+  return faces;
 }
