@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tests · générateur de phrases absurdes</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <style>
+    body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.5 ui-monospace, Consolas, monospace; color: #151515; background: #fff; }
+    h1 { font-size: 1.3rem; }
+    #summary { padding: 0.6rem 0.9rem; font-weight: 700; }
+    #summary.pass { background: #dff5e1; color: #0b5d1e; }
+    #summary.fail { background: #fde2e1; color: #8a1510; }
+    li { padding: 0.15rem 0; }
+    .fail { color: #8a1510; }
+    .detail { display: block; padding-left: 1.5rem; color: #555; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Tests: grammar, generator and data</h1>
+  <p>Serve the project root (<code>python -m http.server</code>) and open <code>/tests/</code>.</p>
+  <p id="summary" role="status">Running…</p>
+  <ol id="results"></ol>
+  <script type="module" src="tests.js"></script>
+</body>
+</html>
