@@ -5,7 +5,7 @@
  * Each placeholder becomes a numbered "slot" filled with an entry from a
  * word bank. A generated sentence is a plain, serializable object:
  *
- *   { modeId, templateIndex, parts, picks: { [slotIndex]: entry } }
+ *   { modeId, templateIndex, parts, picks: { [slotIndex]: entry }, keptTemplate }
  *
  * Text is produced later by grammar.js (realize), so a locked verb can still
  * agree with a newly drawn subject.
@@ -138,7 +138,9 @@ export function generateSentence({ words, mode, level = 2, rng = Math.random, pr
     used.add(entry);
   }
 
-  return { modeId: mode.id, templateIndex, parts, picks };
+  // keptTemplate tells the UI that the fixed words did not change
+  // (only unlocked slots need an entry animation).
+  return { modeId: mode.id, templateIndex, parts, picks, keptTemplate: keepTemplate };
 }
 
 /* ------------------------------------------------------------------ */
@@ -167,12 +169,16 @@ export function hashString(text) {
   return hash >>> 0;
 }
 
-/** Date key in UTC ("2026-12-16"), so everyone gets the same daily seed. */
+/**
+ * Local calendar date key ("2026-12-16"). Everyone who sees the date
+ * 16 December gets the same seed, whatever their time zone.
+ */
 export function dateKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Sentence of the day: same for everybody on a given (UTC) date. */
+/** Sentence of the day: same for everybody on a given calendar date. */
 export function generateDailySentence(words, modes, date = new Date()) {
   const rng = mulberry32(hashString(`phrase-du-jour:${dateKey(date)}`));
   const mode = modes[Math.floor(rng() * modes.length)];

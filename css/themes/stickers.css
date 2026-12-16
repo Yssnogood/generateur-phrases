@@ -1,0 +1,556 @@
+/* ==========================================================================
+   Theme "stickers": neo-brutalism.
+   Bricolage Grotesque 800 (titles, sentence), Space Mono (everything else).
+   Yellow page, white cards, 3px black borders, hard offset shadows with no
+   blur. Each piece of the sentence is a colored label, slightly tilted.
+   Contrast: ink on yellow 14:1, ink on every label color 8:1 or more,
+   yellow on ink 14:1.
+   ========================================================================== */
+
+[data-theme="stickers"] {
+  --page-bg: #ffde59;
+  --ink: #111111;
+  --muted: #2b2b2b;
+  --card: #ffffff;
+  --accent: #111111;
+  --accent-ink: #ffde59;
+  --focus: #111111;
+  --panel-bg: #ffffff;
+  --panel-width: 27rem;
+  --backdrop: rgb(17 17 17 / 0.55);
+  --pink: #ff8fb1;
+  --cyan: #7ad7f0;
+  --green: #b8f35a;
+  --grey: #f1f1f1;
+  --border: 3px solid var(--ink);
+  --radius: 12px;
+  --shadow: 6px 6px 0 var(--ink);
+  --shadow-small: 3px 3px 0 var(--ink);
+  --font-title: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --font-text: "Space Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-theme="stickers"] body {
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+}
+
+[data-theme="stickers"] ::selection {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+/* Mono labels, bold capitals. */
+[data-theme="stickers"] :is(.edition, .theme-switcher-label, .modes-legend,
+  .kicker, .absurdity-legend, .daily-title, .archives-subtitle) {
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Page frame ---------- */
+
+[data-theme="stickers"] .app {
+  width: min(100% - 2rem, 72rem);
+}
+
+/* ---------- Masthead ---------- */
+
+[data-theme="stickers"] .masthead {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1rem 0 1.75rem;
+}
+
+[data-theme="stickers"] .utility-bar {
+  gap: 0.75rem 1.5rem;
+}
+
+[data-theme="stickers"] .edition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+[data-theme="stickers"] .utilities {
+  gap: 0.75rem 1.25rem;
+}
+
+[data-theme="stickers"] .theme-options {
+  gap: 0.4rem;
+}
+
+[data-theme="stickers"] .theme-option {
+  min-height: 36px;
+  padding: 0.2em 0.8em;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-small);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+[data-theme="stickers"] .theme-option[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+/* The site name is itself a big black sticker. */
+[data-theme="stickers"] .site-title {
+  justify-self: start;
+  margin: 0.5rem 0 0 0.25rem;
+  padding: 0.05em 0.3em 0.12em;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--accent-ink);
+  box-shadow: 6px 6px 0 var(--card);
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 8vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  transform: rotate(-1.5deg);
+}
+
+[data-theme="stickers"] .tagline {
+  max-width: 34rem;
+  font-weight: 700;
+}
+
+/* ---------- Modes: pills ---------- */
+
+[data-theme="stickers"] .modes {
+  padding-bottom: 2rem;
+}
+
+[data-theme="stickers"] .modes-legend {
+  margin-bottom: 0.6rem;
+}
+
+[data-theme="stickers"] .mode-list {
+  gap: 0.6rem;
+}
+
+/* On a phone the pills scroll sideways instead of piling up on 5 rows;
+   the padding leaves room for their shadows. */
+@media (max-width: 37.5rem) {
+  [data-theme="stickers"] .mode-list {
+    flex-wrap: nowrap;
+    margin: 0 -1rem;
+    padding: 0.25rem 1rem 0.6rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  [data-theme="stickers"] .mode-option span {
+    white-space: nowrap;
+  }
+}
+
+[data-theme="stickers"] .mode-option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.3em 1em;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-small);
+  font-weight: 700;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+[data-theme="stickers"] .mode-option:hover span {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+[data-theme="stickers"] .mode-option input:checked + span {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+/* ---------- Layout: the sentence across, then controls and the day's card ---------- */
+
+[data-theme="stickers"] .stage {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "headline"
+    "controls"
+    "daily";
+  gap: 2rem;
+  padding-bottom: 3rem;
+}
+
+[data-theme="stickers"] .headline { grid-area: headline; }
+[data-theme="stickers"] .controls { grid-area: controls; }
+[data-theme="stickers"] .daily { grid-area: daily; }
+
+@media (min-width: 60rem) {
+  [data-theme="stickers"] .stage {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-areas:
+      "headline headline"
+      "controls daily";
+    gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+/* White cards with a hard shadow. */
+[data-theme="stickers"] :is(.headline, .controls, .daily) {
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Sentence ---------- */
+
+[data-theme="stickers"] .headline {
+  position: relative;
+  padding: 2.25rem clamp(1rem, 3vw, 2.5rem) 1.5rem;
+}
+
+/* The mode name: a small black tag stuck over the card's top edge. */
+/* Empty before the first sentence and after a load error. */
+[data-theme="stickers"] .kicker:empty {
+  display: none;
+}
+
+[data-theme="stickers"] .kicker {
+  position: absolute;
+  top: -0.95rem;
+  left: clamp(0.75rem, 2.5vw, 2rem);
+  padding: 0.2em 0.7em;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--accent-ink);
+  transform: rotate(-2deg);
+}
+
+[data-theme="stickers"] .sentence {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 3.4vw + 0.6rem, 3.25rem);
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+
+/* Each piece is a label: an atomic box, so it can be tilted. */
+[data-theme="stickers"] .chunk-text {
+  --label: var(--grey);
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.1em 0.04em;
+  padding: 0 0.3em 0.06em;
+  border: var(--border);
+  border-radius: 0.22em;
+  background: var(--label);
+  box-shadow: var(--shadow-small);
+  line-height: 1.15;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+/* Colors follow the slot. The tilt (--tilt, between -2deg and 2deg) is
+   drawn again with each new piece and kept while it is locked (main.js). */
+[data-theme="stickers"] .chunk:is([data-slot="0"], [data-slot="4"]) .chunk-text { --label: var(--pink); }
+[data-theme="stickers"] .chunk:is([data-slot="1"], [data-slot="5"]) .chunk-text { --label: var(--cyan); }
+[data-theme="stickers"] .chunk:is([data-slot="2"], [data-slot="6"]) .chunk-text { --label: var(--green); }
+[data-theme="stickers"] .chunk:is([data-slot="3"], [data-slot="7"]) .chunk-text { --label: var(--grey); }
+
+/* A piece and the text glued to it ("d’", a period, « and ») share a line
+   (see wrapGlued): a flex row where only the label shrinks, wrapping
+   inside itself, so the group never gets wider than the card. */
+[data-theme="stickers"] .glue {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+}
+
+[data-theme="stickers"] .glue > .chunk {
+  min-width: 0;
+}
+
+[data-theme="stickers"] .chunk:hover .chunk-text {
+  transform: rotate(var(--tilt)) translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* Locked: pressed flat onto the card, held by a strip of tape. */
+[data-theme="stickers"] .chunk.is-locked .chunk-text,
+[data-theme="stickers"] .chunk.is-locked:hover .chunk-text {
+  transform: rotate(var(--tilt)) translate(3px, 3px);
+  box-shadow: none;
+}
+
+[data-theme="stickers"] .chunk.is-locked .chunk-text::before {
+  content: "";
+  position: absolute;
+  top: -0.42em;
+  right: 0.4em;
+  width: 1.3em;
+  height: 0.42em;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  transform: rotate(4deg);
+}
+
+[data-theme="stickers"] .chunk-toggle:focus-visible + .chunk-text {
+  outline-offset: 4px;
+}
+
+[data-theme="stickers"] .help {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---------- Controls ---------- */
+
+[data-theme="stickers"] .controls {
+  gap: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+[data-theme="stickers"] .toolbar {
+  gap: 0.75rem;
+}
+
+[data-theme="stickers"] .btn {
+  border: var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-small);
+  font-weight: 700;
+  transition: transform 100ms ease, box-shadow 100ms ease, background-color 100ms ease;
+}
+
+[data-theme="stickers"] .btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+[data-theme="stickers"] .btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* The big black "GÉNÉRER" button, with a pink shadow. */
+[data-theme="stickers"] .btn-primary {
+  min-height: 60px;
+  padding: 0.4em 1.3em;
+  background: var(--ink);
+  color: var(--accent-ink);
+  box-shadow: 5px 5px 0 var(--pink);
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="stickers"] .btn-primary:hover {
+  box-shadow: 7px 7px 0 var(--pink);
+}
+
+@media (max-width: 37.5rem) {
+  [data-theme="stickers"] .btn-primary {
+    flex-basis: 100%;
+  }
+}
+
+[data-theme="stickers"] .btn[aria-pressed="true"],
+[data-theme="stickers"] .btn.is-done {
+  background: var(--green);
+}
+
+[data-theme="stickers"] .btn.is-failed {
+  background: var(--pink);
+}
+
+[data-theme="stickers"] .btn-quiet {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+[data-theme="stickers"] .btn-quiet:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--grey);
+}
+
+[data-theme="stickers"] .btn-utility {
+  min-height: 40px;
+  padding: 0.25em 0.9em;
+}
+
+[data-theme="stickers"] .badge {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--pink);
+  font-size: 0.8rem;
+}
+
+[data-theme="stickers"] .absurdity-legend {
+  margin-bottom: 0.6rem;
+}
+
+[data-theme="stickers"] .absurdity-options {
+  gap: 0.6rem;
+}
+
+[data-theme="stickers"] .level span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.3em 1em;
+  border: var(--border);
+  border-radius: 10px;
+  background: var(--grey);
+  font-weight: 700;
+}
+
+[data-theme="stickers"] .level input:checked + span {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+[data-theme="stickers"] .shortcuts {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+@media (hover: none) {
+  [data-theme="stickers"] .shortcuts {
+    display: none;
+  }
+}
+
+/* ---------- Sentence of the day: a cyan card, tilted on wide screens ---------- */
+
+[data-theme="stickers"] .daily {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--cyan);
+}
+
+@media (min-width: 60rem) {
+  [data-theme="stickers"] .daily {
+    transform: rotate(1.5deg);
+  }
+}
+
+[data-theme="stickers"] .daily-text {
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+[data-theme="stickers"] .daily-actions {
+  gap: 0.6rem;
+}
+
+/* ---------- Footer ---------- */
+
+[data-theme="stickers"] .colophon {
+  padding: 1.25rem 0 2.5rem;
+  border-top: var(--border);
+  font-size: 0.85rem;
+}
+
+/* ---------- Archives panel ---------- */
+
+[data-theme="stickers"] .archives {
+  border-left: var(--border);
+}
+
+[data-theme="stickers"] .archives::backdrop {
+  background: var(--backdrop);
+}
+
+[data-theme="stickers"] .archives-title {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+}
+
+[data-theme="stickers"] .archives-section-head {
+  gap: 1rem;
+}
+
+[data-theme="stickers"] .archives-subtitle {
+  margin-bottom: 0.75rem;
+}
+
+[data-theme="stickers"] .archives-daily {
+  padding: 1rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--cyan);
+  box-shadow: var(--shadow-small);
+}
+
+[data-theme="stickers"] .archives-daily .daily-text {
+  margin: 0.4rem 0 0.75rem;
+}
+
+[data-theme="stickers"] .item-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+[data-theme="stickers"] .item {
+  padding: 0.75rem;
+  border: var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-small);
+}
+
+[data-theme="stickers"] .item-list .item:nth-child(3n + 1) { background: var(--grey); }
+[data-theme="stickers"] .item-list .item:nth-child(3n + 2) { background: var(--card); }
+[data-theme="stickers"] .item-list .item:nth-child(3n) { background: #fff4c2; }
+
+[data-theme="stickers"] .item-text {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+[data-theme="stickers"] .item .btn-icon {
+  width: 40px;
+  min-height: 40px;
+  box-shadow: none;
+}
+
+[data-theme="stickers"] .empty {
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+
+/* ---------- Reduced motion: labels keep their tilt but do not move ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="stickers"] :is(.btn, .mode-option span):hover,
+  [data-theme="stickers"] .btn:active {
+    transform: none;
+  }
+
+  [data-theme="stickers"] .chunk:hover .chunk-text {
+    transform: rotate(var(--tilt));
+    box-shadow: var(--shadow-small);
+  }
+
+  [data-theme="stickers"] .chunk.is-locked:hover .chunk-text {
+    transform: rotate(var(--tilt)) translate(3px, 3px);
+    box-shadow: none;
+  }
+
+  [data-theme="stickers"] :is(.chunk-text, .btn, .mode-option span) {
+    transition: none;
+  }
+}

@@ -3,7 +3,7 @@
 A small, 100% static website that generates absurd French sentences by combining
 tagged word banks (subject + verb + complement + circumstance + reason) with
 templates, while taking care of French grammar: agreement, elision, contractions
-and typography.
+and typography. Three visual themes, switchable at any time.
 
 **Live site:** https://yssnogood.github.io/generateur-phrases/
 
@@ -13,18 +13,28 @@ Vanilla HTML / CSS / JavaScript (ES modules). No framework, no build step, no np
 
 - **Six modes**: free sentence, lame excuse, twisted proverb, absurd horoscope,
   B-movie title, local news brief.
-- **Locking**: every piece of the sentence is a clickable block. Lock one 🔒 and
-  "Générer" only redraws the others. A locked verb still agrees with a new subject.
-- **Absurdity slider** (1 = realistic, 2 = weird, 3 = nonsense), filtering entries
+- **Locking**: every piece of the sentence is a real button. Click a piece to
+  lock it (SVG padlock): the next generation only redraws the others. A locked
+  verb still agrees with a new subject.
+- **Absurdity level** (1 = realistic, 2 = weird, 3 = nonsense), filtering entries
   by their `absurdite` tag.
-- **Favorites** ⭐ and **history** (last 20 sentences), saved in `localStorage`.
-- **Copy** to clipboard with visual feedback.
-- **Read aloud** with the Web Speech API (a `fr-FR` voice when available).
-- **Sentence of the day**: seeded with the UTC date (mulberry32), identical for
-  everyone.
-- Keyboard shortcut: <kbd>Space</kbd> or <kbd>Enter</kbd> to generate.
-- Mobile first, automatic dark mode, per-mode color theme, reduced-motion support,
-  keyboard and screen reader friendly.
+- **Archives** side panel (opens with a button, closes with <kbd>Esc</kbd>):
+  sentence of the day, favorites, and the last 20 sentences with a "clear"
+  button. Everything is saved in `localStorage`.
+- **Copy** to clipboard with visual feedback, **read aloud** with the Web Speech
+  API (a `fr-FR` voice when available).
+- **Sentence of the day**: a seeded generator (mulberry32) keyed on the calendar
+  date, so everyone gets the same sentence on the same day.
+- **Three themes**, each with its own layout, wording and generation animation:
+  - `journal`: the front page of a satirical daily, the sentence as the headline;
+    it prints line by line.
+  - `stickers`: neo-brutalism, each piece a colored label that drops and sticks.
+  - `minimal`: giant type, a background color that changes on every generation,
+    words that spin like a slot machine.
+- **Keyboard**: <kbd>Space</kbd> or <kbd>Enter</kbd> generates, <kbd>T</kbd>
+  switches to the next theme (both ignored while typing in a field).
+- Mobile first, contrast of 4.5:1 or more everywhere, visible focus, screen
+  reader friendly, `prefers-reduced-motion` respected (no animation at all).
 
 ## Run locally
 
@@ -39,6 +49,13 @@ python -m http.server 8000
 
 Alternatively, use the **Live Server** extension in VS Code
 (right-click `index.html` → "Open with Live Server").
+
+### Tests
+
+With the local server running, open http://localhost:8000/tests/: a small,
+dependency-free test page checks the grammar engine, the generator, the
+animations helpers and the integrity of every JSON file (bank sizes, tags,
+placeholders, theme labels).
 
 ## Deploy on GitHub Pages
 
@@ -63,17 +80,27 @@ gh api -X POST repos/{owner}/generateur-phrases/pages -f "source[branch]=main" -
 
 ```
 /
-├── index.html          Page markup
-├── css/style.css       Styles (mobile first, dark mode, animations)
+├── index.html              One page shared by every theme
+├── css/
+│   ├── base.css            Reset, accessibility, side panel, shared logic
+│   │                       (no colors, no fonts)
+│   └── themes/
+│       ├── journal.css     Each theme: its variables AND its layout,
+│       ├── stickers.css    scoped under [data-theme="…"]
+│       └── minimal.css
 ├── js/
-│   ├── main.js         UI: events, rendering, clipboard, speech, panels
-│   ├── generator.js    Template parsing, random picking, seeded PRNG
-│   ├── grammar.js      Agreement, elision, contractions, typography
-│   └── storage.js      localStorage helpers (favorites, history, prefs)
+│   ├── main.js             UI: events, rendering, clipboard, speech, archives
+│   ├── generator.js        Template parsing, random picking, seeded PRNG
+│   ├── grammar.js          Agreement, elision, contractions, typography
+│   ├── themes.js           Theme switching, labels, fonts, backgrounds
+│   ├── animations.js       Generation animations (print, stick, slot-machine)
+│   └── storage.js          localStorage helpers (favorites, history, prefs)
 ├── data/
-│   ├── words.json      Tagged word banks
-│   └── modes.json      Templates per mode
-├── .nojekyll           Serve files as is on GitHub Pages
+│   ├── words.json          Tagged word banks
+│   ├── modes.json          Templates per mode
+│   └── themes.json         Name, wording and options of each theme
+├── tests/                  In-browser test page
+├── .nojekyll               Serve files as is on GitHub Pages
 └── README.md
 ```
 
@@ -104,6 +131,7 @@ Tips:
 - A new bank is just a new key, e.g. `"animal": [...]`, then use `{animal}` in a
   template. Bank names must not contain `_`. Entries of simple banks may also be
   plain strings.
+- Keep at least 30 entries per bank: the tests page checks it.
 
 ## Adding a mode
 
@@ -113,17 +141,13 @@ Add an object to the `modes` array of `data/modes.json`:
 {
   "id": "recette",
   "label": "Recette douteuse",
-  "emoji": "🍲",
-  "hue": 30,
   "templates": [
     "Prenez {complement}, ajoutez {complement} et laissez mijoter {circonstance}."
   ]
 }
 ```
 
-- `id`: unique identifier, `label` and `emoji`: shown on the mode button.
-- `hue`: 0–360, the color theme of the page in this mode. Prefer reds, oranges,
-  blues, purples and pinks (yellow-green hues give poor contrast with white text).
+`id` is a unique identifier, `label` is shown in the modes menu of every theme.
 
 ### Template syntax
 
@@ -139,6 +163,109 @@ Add an object to the `modes` array of `data/modes.json`:
 
 Agreement uses the closest `{sujet}` before the placeholder, or the first one
 after it when there is none before ("Interpellée ce matin, une mouette…").
+
+## Adding a theme
+
+A theme is **one CSS file and one entry in `data/themes.json`**. No JavaScript
+and no HTML to touch.
+
+### 1. The entry in `data/themes.json`
+
+```json
+{
+  "id": "pastel",
+  "name": "Pastel",
+  "fonts": "https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=DM+Mono&display=swap",
+  "animation": "print",
+  "backgrounds": 4,
+  "labels": {
+    "titreSite": "Phrases absurdes",
+    "generer": "Générer",
+    "favori": "Garder",
+    "absurdite": "Absurdité",
+    "niveaux": ["Un peu", "Beaucoup", "À la folie"],
+    "…": "…"
+  }
+}
+```
+
+| Key           | Required | Meaning |
+| ------------- | -------- | ------- |
+| `id`          | yes      | Lowercase letters, digits and `-`. Also the CSS file name: `css/themes/<id>.css`. |
+| `name`        | yes      | Shown in the theme switcher. |
+| `labels`      | yes      | The wording of the page in this theme (see below). |
+| `fonts`       | no       | A Google Fonts `css2` URL. It is only loaded when the theme becomes active, and remembered so the next visit loads it before the first paint. |
+| `animation`   | no       | `print`, `stick` or `slot-machine` (see `js/animations.js`). Without it, sentences appear without animation. `stick` needs pieces drawn as atomic boxes (`.chunk-text { display: inline-block }`). |
+| `backgrounds` | no       | A number of background variants (2 or more). On every generation `<html>` gets a new `data-bg="0"`…`"n-1"`, for the stylesheet to color. |
+
+**Labels.** Every element of `index.html` with `data-label="key"` takes its text
+from the active theme, and every `data-label-aria="key"` its `aria-label`.
+Give every key (copy the list of an existing theme): the tests page fails
+when one is missing. A key whose value is `""` hides its element in that theme
+(the minimal theme has no tagline this way). `niveaux` is the list of the three
+absurdity level names.
+
+`"default"` at the top of the file is the theme of a first visit. If you change
+it, also change the two variables under the "Keep in sync" comment (theme id
+and fonts URL) in the small script in the `<head>` of `index.html`: there is
+no build step to share the value.
+
+### 2. The stylesheet `css/themes/<id>.css`
+
+Scope every rule under `[data-theme="<id>"]`. A theme defines both its look
+and its layout:
+
+```css
+[data-theme="pastel"] {
+  /* Variables read by base.css */
+  --page-bg: #fdf6ec;
+  --ink: #2a2a2a;
+  --muted: #5a5550;
+  --accent: #2a2a2a;
+  --accent-ink: #fdf6ec;
+  --focus: #2a2a2a;
+  --panel-bg: #fdf6ec;
+  --panel-width: 28rem;
+  --backdrop: rgb(0 0 0 / 0.4);
+}
+
+[data-theme="pastel"] .stage {
+  grid-template-areas: "headline" "controls" "daily";
+}
+```
+
+What is useful to know:
+
+- `base.css` only gives a plain single column, the side panel and the
+  accessibility helpers; it holds no colors and no fonts.
+- The page structure is shared: `.masthead`, `.modes` (radio buttons),
+  `.stage` with `.headline`, `.controls` and `.daily`, `.colophon`, and the
+  `dialog.archives` panel. Hide what the theme does not need (`display: none`):
+  the archives panel always holds the sentence of the day too.
+- A piece of the sentence is
+  `span.chunk > button.chunk-toggle + span.chunk-text`. The button is visually
+  hidden (keyboard and screen readers use it); style `.chunk-text`, and
+  `.chunk.is-locked .chunk-text` for a locked piece. Fixed words are
+  `span.word`, words inside a piece `span.piece-word`, and a piece with the
+  punctuation glued to it shares a `span.glue`.
+- Each piece gets a random `--tilt` (between -2deg and 2deg), kept while it is
+  locked, if the theme wants to use it.
+- Keep a contrast of at least 4.5:1, a visible focus ring and buttons of at
+  least 44px. Respect `prefers-reduced-motion` for any transition the theme adds.
+
+The theme then appears in the switcher, <kbd>T</kbd> cycles through it, and the
+choice is remembered.
+
+## How the themes work
+
+- The active theme is the `data-theme` attribute of `<html>`, and only its
+  stylesheet and fonts are loaded.
+- A small inline script in `<head>` reads the saved choice before the first
+  paint and writes the right stylesheet and fonts links, so there is no flash
+  of the wrong theme. A first visit gets the default theme.
+- `js/themes.js` builds the switcher, applies the labels and, on a switch,
+  waits for the new stylesheet and fonts before swapping, with a 200 ms fade
+  (View Transitions API when available; instant with reduced motion).
 
 ## How the grammar works
 
@@ -158,14 +285,15 @@ remember which slot they come from, then applies, in order:
 
 To add an h aspiré word, append its stem to `H_ASPIRE` in `js/grammar.js`.
 
-## Roadmap (V2)
+## Roadmap
 
 The architecture already prepares these features:
 
 - **Image export (meme style)**: a sentence is realized as plain `chunks`
   (`grammar.realize`), so a future `js/export.js` can draw `chunksToText(chunks)`
-  on a `<canvas>` (`fillText` with word wrapping) and download it with
-  `canvas.toBlob()` → PNG. No DOM dependency in the generator.
+  on a `<canvas>` (`fillText` with word wrapping), with the active theme's
+  colors and fonts read from its CSS variables, and download it with
+  `canvas.toBlob()` → PNG.
 - **Custom word banks**: `generateSentence()` receives the banks as an argument.
   User banks stored with `storage.js` (`loadData('customWords')`) only need to be
   merged into `state.words` before generating; import/export is a
@@ -174,4 +302,3 @@ The architecture already prepares these features:
   (`modeId`, `templateIndex`, `picks`). Encoding the mode, template index and the
   index of each pick in its bank as base64url in the URL lets `main.js` rebuild
   the exact sentence on load (and still re-run the grammar).
-

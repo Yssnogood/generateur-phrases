@@ -1,0 +1,433 @@
+/* ==========================================================================
+   base.css — shared by every theme.
+   Reset, accessibility helpers, icons, sentence pieces, side panel and
+   motion preferences. No colors and no fonts here: themes provide them
+   through the CSS variables below (the fallbacks keep the page usable
+   even without a theme stylesheet).
+
+   Variables a theme may define:
+     --page-bg, --ink, --muted, --accent, --accent-ink,
+     --focus, --rule, --panel-bg, --backdrop, --panel-width
+   ========================================================================== */
+
+/* ---------- Reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--page-bg, Canvas);
+  color: var(--ink, CanvasText);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+fieldset {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A theme with an empty label for an element hides that element. */
+.is-label-empty {
+  display: none !important;
+}
+
+/* ---------- Accessibility ---------- */
+
+:focus-visible {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  background: var(--ink, CanvasText);
+  color: var(--page-bg, Canvas);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Radio inputs stay in the accessibility tree and keyboard order,
+   but each theme draws them its own way. */
+.mode-option input,
+.level input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.mode-option,
+.level {
+  position: relative;
+  cursor: pointer;
+}
+
+.mode-option input:focus-visible + span,
+.level input:focus-visible + span {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 3px;
+}
+
+/* ---------- Icons ---------- */
+
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.2em;
+}
+
+/* A pressed "favorite" toggle shows a filled star. */
+[aria-pressed="true"] > .icon-star {
+  fill: currentColor;
+}
+
+/* ---------- Buttons (structure only) ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  border: 0;
+  background: none;
+  text-decoration: none;
+}
+
+.btn-icon {
+  width: 44px;
+  padding: 0;
+}
+
+.btn-small {
+  min-height: 36px;
+  padding: 0.3em 0.75em;
+}
+
+.badge {
+  min-width: 1.6em;
+  padding: 0 0.4em;
+  text-align: center;
+}
+
+/* ---------- Sentence pieces ---------- */
+
+.sentence {
+  overflow-wrap: break-word;
+}
+
+.sentence:focus {
+  outline: none;
+}
+
+/* A lockable piece (see createChunk in main.js): an inline span holding
+   a visually hidden real <button> and the visible text, which wraps like
+   ordinary text. Themes style .chunk-text and .chunk.is-locked. */
+.chunk {
+  position: relative;
+  cursor: pointer;
+}
+
+/* user-select: none keeps a manual copy of the sentence free of duplicates. */
+.chunk-toggle {
+  -webkit-user-select: none;
+  user-select: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  background: none;
+}
+
+.chunk-text {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Keyboard focus on the hidden button outlines the visible text. */
+.chunk-toggle:focus-visible + .chunk-text {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+
+.nobreak {
+  white-space: nowrap;
+}
+
+.chunk .lock-icon {
+  display: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.12em;
+  vertical-align: 0.3em;
+  stroke-width: 2.5;
+}
+
+.chunk.is-locked .lock-icon {
+  display: inline-block;
+}
+
+/* ---------- Slot-machine reels (see animations.js) ----------
+   While it spins, a word turns transparent to keep its place and a reel
+   laid over its box scrolls through random words. */
+
+/* text-fill-color, not color: the word's color keeps following the page's
+   color transition, and the reel inherits it, so both always match. */
+.is-spinning {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+
+.reel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-text-fill-color: currentColor;
+  pointer-events: none;
+}
+
+.reel-strip,
+.reel-strip > span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* ---------- Default layout ----------
+   A plain single column, so a new theme works before it defines its own. */
+
+.app {
+  width: min(100% - 2rem, 70rem);
+  margin: 0 auto;
+}
+
+.utility-bar,
+.utilities,
+.toolbar,
+.daily-actions,
+.archives-head,
+.archives-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.utility-bar,
+.archives-head,
+.archives-section-head {
+  justify-content: space-between;
+}
+
+.mode-list,
+.absurdity-options,
+.theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.theme-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.stage {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.controls {
+  display: grid;
+  gap: 1rem;
+}
+
+/* ---------- Side panel (Archives) ---------- */
+
+.archives {
+  width: min(100vw, var(--panel-width, 26rem));
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--panel-bg, Canvas);
+  color: var(--ink, CanvasText);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.archives::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+
+.archives[open] {
+  animation: panel-in 220ms ease-out;
+}
+
+.archives-inner {
+  min-height: 100%;
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  padding: 1.25rem 1.25rem 2.5rem;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.item-text {
+  flex: 1;
+}
+
+.item-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* No scrolling of the page behind the open panel. */
+html:has(.archives[open]) {
+  overflow: hidden;
+}
+
+/* ---------- Theme switch ---------- */
+
+/* Fallback fade when the View Transitions API is not available. */
+html.is-theme-fading body {
+  opacity: 0;
+}
+
+body {
+  transition: opacity 100ms ease;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+/* ---------- Load error ---------- */
+
+.sentence.is-error {
+  font-size: 1.1rem;
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

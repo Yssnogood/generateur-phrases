@@ -1,16 +1,20 @@
 /**
- * main.js — user interface: loading data, events, rendering,
- * clipboard and speech synthesis. Generation lives in generator.js,
- * French grammar in grammar.js.
+ * main.js — user interface: data loading, events and rendering.
+ *
+ * Generation lives in generator.js, French grammar in grammar.js,
+ * persistence in storage.js and per-theme wording in themes.js.
  */
-import { generateSentence, generateDailySentence } from './generator.js';
+import { generateSentence, generateDailySentence, dateKey } from './generator.js';
 import { realize, chunksToText } from './grammar.js';
 import {
   loadData, saveData, createItem, pushHistory,
   isFavorite, toggleFavorite, removeFavorite, sanitizeItems,
 } from './storage.js';
+import { initThemes, label, currentTheme, nextBackground } from './themes.js';
+import { animateSentence, randomTilt, buildWordPool } from './animations.js';
 
-const ABSURDITY_LABELS = { 1: 'Réaliste', 2: 'Bizarre', 3: 'N’importe quoi' };
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const FEEDBACK_MS = 1500;
 
 /** Single source of truth for the UI. */
 const state = {
@@ -21,6 +25,8 @@ const state = {
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
   locked: new Set(),    // indexes of locked slots
+  tilts: new Map(),     // slot -> tilt in degrees, drawn again with the piece
+  wordPool: [],         // every word of the banks (slot-machine reels)
   dailyText: '',        // sentence of the day
   favorites: [],        // [{ id, text, modeId, date }], newest first
   history: [],          // same shape, last 20 sentences
@@ -41,8 +47,11 @@ async function init() {
     const [words, modesFile] = await Promise.all([
       fetchJSON('data/words.json'),
       fetchJSON('data/modes.json'),
+      // Without themes.json the page keeps its HTML wording: not fatal.
+      initThemes().catch((error) => console.warn('Themes unavailable:', error)),
     ]);
     state.words = words;
+    state.wordPool = buildWordPool(words);
     state.modes = modesFile.modes;
   } catch (error) {
     showLoadError(error);
@@ -51,13 +60,56 @@ async function init() {
 
   restoreSavedState();
   renderModes();
-  applyModeTheme();
-  updateAbsurdityLabel();
+  renderAbsurdity();
+  renderEdition();
   bindEvents();
   setupSpeech();
   renderDaily();
-  renderFavorites();
+  renderArchives();
   generate();
+}
+
+function cacheElements() {
+  const byId = (id) => document.getElementById(id);
+  Object.assign(els, {
+    modeList: byId('mode-list'),
+    kicker: byId('sentence-kicker'),
+    sentence: byId('sentence'),
+    generate: byId('generate'),
+    copy: byId('copy'),
+    favorite: byId('favorite'),
+    speak: byId('speak'),
+    unlockAll: byId('unlock-all'),
+    status: byId('status'),
+    editionDate: byId('edition-date'),
+    editionNumber: byId('edition-number'),
+    archivesOpen: byId('archives-open'),
+    archives: byId('archives'),
+    archivesClose: byId('archives-close'),
+    favoritesBadge: byId('favorites-badge'),
+    favoritesTitle: byId('favorites-title'),
+    favoritesList: byId('favorites-list'),
+    favoritesEmpty: byId('favorites-empty'),
+    historyList: byId('history-list'),
+    historyEmpty: byId('history-empty'),
+    historyClear: byId('history-clear'),
+    dailyTexts: document.querySelectorAll('.js-daily-text'),
+  });
+}
+
+async function fetchJSON(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  return response.json();
+}
+
+function showLoadError(error) {
+  console.error(error);
+  els.sentence.textContent =
+    'Impossible de charger les données du site. Si vous avez ouvert le fichier directement, ' +
+    'lancez plutôt un petit serveur local (voir le README).';
+  els.sentence.classList.add('is-error');
+  els.generate.disabled = true;
 }
 
 /** Preferences, favorites and history from a previous visit. */
@@ -73,64 +125,34 @@ function savePrefs() {
   saveData('prefs', { modeId: state.modeId, level: state.level });
 }
 
-function cacheElements() {
-  Object.assign(els, {
-    modeList: document.getElementById('mode-list'),
-    sentence: document.getElementById('sentence'),
-    generate: document.getElementById('generate'),
-    copy: document.getElementById('copy'),
-    speak: document.getElementById('speak'),
-    unlockAll: document.getElementById('unlock-all'),
-    absurdity: document.getElementById('absurdity'),
-    absurdityLabel: document.getElementById('absurdity-label'),
-    status: document.getElementById('status'),
-    favorite: document.getElementById('favorite'),
-    dailyText: document.getElementById('daily-text'),
-    dailyDate: document.getElementById('daily-date'),
-    dailyCopy: document.getElementById('daily-copy'),
-    dailyFavorite: document.getElementById('daily-favorite'),
-    favoritesList: document.getElementById('favorites-list'),
-    favoritesEmpty: document.getElementById('favorites-empty'),
-    favoritesCount: document.getElementById('favorites-count'),
-    favoritesTitle: document.getElementById('favorites-title'),
-    historyList: document.getElementById('history-list'),
-    historyEmpty: document.getElementById('history-empty'),
-    historyClear: document.getElementById('history-clear'),
-  });
-}
-
-async function fetchJSON(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-  return response.json();
-}
-
-function showLoadError(error) {
-  console.error(error);
-  els.sentence.textContent =
-    'Impossible de charger les banques de mots. Si tu as ouvert le fichier directement, ' +
-    'lance plutôt un petit serveur local (voir le README).';
-  els.sentence.classList.add('is-error');
-  els.generate.disabled = true;
-}
-
 function bindEvents() {
   els.generate.addEventListener('click', generate);
   els.copy.addEventListener('click', () => copyText(currentText(), els.copy));
+  els.favorite.addEventListener('click', () => toggleFavoriteText(currentText(), state.modeId));
   els.speak.addEventListener('click', () => toggleSpeech(currentText()));
   els.unlockAll.addEventListener('click', unlockAll);
   els.modeList.addEventListener('change', onModeChange);
-  els.absurdity.addEventListener('input', onAbsurdityInput);
-  els.absurdity.addEventListener('change', generate);
+  document.querySelector('.absurdity').addEventListener('change', onAbsurdityChange);
   els.sentence.addEventListener('click', onSentenceClick);
-  els.sentence.addEventListener('keydown', onSentenceKeydown);
-  els.favorite.addEventListener('click', () => toggleFavoriteText(currentText(), state.modeId));
-  els.dailyCopy.addEventListener('click', () => copyText(state.dailyText, els.dailyCopy));
-  els.dailyFavorite.addEventListener('click', () => toggleFavoriteText(state.dailyText, 'jour'));
+
+  for (const button of document.querySelectorAll('[data-daily="copy"]')) {
+    button.addEventListener('click', () => copyText(state.dailyText, button));
+  }
+  for (const button of document.querySelectorAll('[data-daily="favorite"]')) {
+    button.addEventListener('click', () => toggleFavoriteText(state.dailyText, 'jour'));
+  }
+
+  els.archivesOpen.addEventListener('click', openArchives);
+  els.archivesClose.addEventListener('click', () => els.archives.close());
+  els.archives.addEventListener('close', onArchivesClose);
+  els.archives.addEventListener('pointerdown', onArchivesPointerDown);
+  els.archives.addEventListener('click', onArchivesBackdropClick);
   els.favoritesList.addEventListener('click', onFavoritesClick);
   els.historyList.addEventListener('click', onHistoryClick);
   els.historyClear.addEventListener('click', clearHistory);
+
   document.addEventListener('keydown', onGlobalKeydown);
+  document.addEventListener('themechange', onThemeChange);
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,24 +176,200 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
-  renderSentence({ animate: true });
+  const freshSlots = new Set(state.chunks
+    .filter((chunk) => chunk.slot !== null && !state.locked.has(chunk.slot))
+    .map((chunk) => chunk.slot));
+  for (const slot of freshSlots) state.tilts.set(slot, randomTilt());
+
+  nextBackground(); // themes with several background colors change it each time
+  renderSentence();
+  animateSentence(currentTheme()?.animation, els.sentence, {
+    slots: freshSlots,
+    template: !state.sentence.keptTemplate,
+  }, state.wordPool);
   announce(currentText());
 
   state.history = pushHistory(state.history, createItem(currentText(), state.modeId));
   saveData('history', state.history);
-  renderHistory();
-  updateFavoriteButtons();
+  renderArchives();
 }
 
 /* ------------------------------------------------------------------ */
-/* Rendering                                                           */
+/* Sentence                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Draws the sentence: slot chunks become lockable pieces (see createChunk),
+ * fixed template words become plain <span class="word">s.
+ */
+function renderSentence() {
+  const fragment = document.createDocumentFragment();
+  for (const group of groupGluedNodes(sentenceNodes(state.chunks))) {
+    fragment.append(group.sep, wrapGlued(group.nodes));
+  }
+  els.sentence.replaceChildren(fragment);
+  els.sentence.classList.remove('is-error');
+  els.kicker.textContent = currentMode().label;
+  els.unlockAll.hidden = state.locked.size === 0;
+  setPressed(els.favorite, isFavorite(state.favorites, currentText()));
+}
+
+/**
+ * The sentence as a flat list of nodes, each with the separator before it:
+ * one span per fixed word, one element per lockable piece.
+ * @returns {Array<{sep: string, node: Element}>}
+ */
+function sentenceNodes(chunks) {
+  const nodes = [];
+  for (const chunk of chunks) {
+    if (chunk.slot === null) {
+      chunk.text.split(' ').forEach((word, i) => nodes.push({ sep: i === 0 ? chunk.sep : ' ', node: createWord(word) }));
+    } else {
+      nodes.push({ sep: chunk.sep, node: createChunk(chunk, state.locked.has(chunk.slot)) });
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Groups nodes that touch without a breaking space between them ("qu’" and
+ * a piece, a piece and its period, a piece after « and a no-break space).
+ * @returns {Array<{sep: string, nodes: Element[]}>}
+ */
+function groupGluedNodes(nodes) {
+  const groups = [];
+  for (const { sep, node } of nodes) {
+    const glued = groups.length > 0 && !sep.includes(' ');
+    if (glued) groups.at(-1).nodes.push(document.createTextNode(sep), node);
+    else groups.push({ sep, nodes: [node] });
+  }
+  return groups;
+}
+
+/**
+ * A piece and the words glued to it go in a span.glue, so a theme that
+ * draws pieces as atomic boxes (tilted stickers) can keep them on one
+ * line: otherwise a period could be pushed alone onto the next line.
+ * The wrapper is outside the piece: punctuation stays plain, unclickable
+ * text, out of the piece's button.
+ */
+function wrapGlued(nodes) {
+  if (nodes.length === 1 || !nodes.some((node) => node.classList?.contains('chunk'))) {
+    const fragment = document.createDocumentFragment();
+    fragment.append(...nodes);
+    return fragment;
+  }
+  const glue = document.createElement('span');
+  glue.className = 'glue';
+  glue.append(...nodes);
+  return glue;
+}
+
+/** Fixed text, one span per word (animations work word by word or line by line). */
+function createWord(text) {
+  const span = document.createElement('span');
+  span.className = 'word';
+  span.textContent = text;
+  return span;
+}
+
+/**
+ * A lockable piece of the sentence:
+ *
+ *   <span class="chunk" data-slot="2">
+ *     <button class="chunk-toggle" aria-pressed="false">un pigeon</button>
+ *     <span class="chunk-text" aria-hidden="true">[padlock] un pigeon</span>
+ *   </span>
+ *
+ * A <button> is always laid out as one unbreakable box (even with
+ * display: inline), which breaks the flow of a headline: a long piece
+ * takes the full width and punctuation can land alone on the next line.
+ * So the real button, used by keyboard and screen readers, is visually
+ * hidden, and the visible text is an inline span that wraps like text.
+ * A click on that text toggles the lock; keyboard focus on the button
+ * draws the focus ring around the text (see base.css).
+ */
+function createChunk(chunk, locked) {
+  const piece = document.createElement('span');
+  piece.className = locked ? 'chunk is-locked' : 'chunk';
+  piece.dataset.slot = chunk.slot;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chunk-toggle';
+  button.textContent = chunk.text;
+  button.setAttribute('aria-pressed', String(locked));
+  button.setAttribute('aria-describedby', 'lock-help');
+
+  const text = document.createElement('span');
+  text.className = 'chunk-text';
+  text.setAttribute('aria-hidden', 'true');
+  // Random tilt, kept while the piece is locked (used by the stickers theme).
+  text.style.setProperty('--tilt', `${state.tilts.get(chunk.slot) ?? 0}deg`);
+  // One span per word, for the animations. The padlock stays glued to
+  // the first word (an icon is a line-break opportunity).
+  const [first, ...rest] = chunk.text.split(' ').map(createPieceWord);
+  const head = document.createElement('span');
+  head.className = 'nobreak';
+  head.append(createIcon('i-lock', 'lock-icon'), first);
+  text.append(head);
+  for (const word of rest) text.append(' ', word);
+
+  piece.append(button, text);
+  return piece;
+}
+
+function createPieceWord(text) {
+  const span = document.createElement('span');
+  span.className = 'piece-word';
+  span.textContent = text;
+  return span;
+}
+
+/** <svg class="icon …"><use href="#name"/></svg>, hidden from screen readers. */
+function createIcon(name, extraClass = '') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', `icon ${extraClass}`.trim());
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function setIcon(button, name) {
+  button.querySelector('use')?.setAttribute('href', `#${name}`);
+}
+
+function onSentenceClick(event) {
+  const chunk = event.target.closest('.chunk');
+  if (chunk) toggleLock(Number(chunk.dataset.slot));
+}
+
+function toggleLock(slot) {
+  const wasLocked = state.locked.delete(slot);
+  if (!wasLocked) state.locked.add(slot);
+  renderSentence();
+  // The sentence was redrawn: give focus back to the same piece.
+  els.sentence.querySelector(`.chunk[data-slot="${slot}"] .chunk-toggle`)?.focus();
+  announce(wasLocked ? 'Morceau libéré.' : 'Morceau verrouillé.');
+}
+
+function unlockAll() {
+  state.locked.clear();
+  renderSentence();
+  els.generate.focus();
+  announce('Tous les morceaux sont libérés.');
+}
+
+/* ------------------------------------------------------------------ */
+/* Controls                                                            */
 /* ------------------------------------------------------------------ */
 
 function renderModes() {
-  const fragment = document.createDocumentFragment();
-  for (const mode of state.modes) {
-    const label = document.createElement('label');
-    label.className = 'chip';
+  const options = state.modes.map((mode) => {
+    const option = document.createElement('label');
+    option.className = 'mode-option';
 
     const input = document.createElement('input');
     input.type = 'radio';
@@ -180,162 +378,82 @@ function renderModes() {
     input.checked = mode.id === state.modeId;
 
     const text = document.createElement('span');
-    text.textContent = `${mode.emoji ?? ''} ${mode.label}`.trim();
+    text.textContent = mode.label;
 
-    label.append(input, text);
-    fragment.append(label);
-  }
-  els.modeList.replaceChildren(fragment);
+    option.append(input, text);
+    return option;
+  });
+  els.modeList.replaceChildren(...options);
 }
-
-/** Each mode has its own hue: every color of the page derives from it. */
-function applyModeTheme() {
-  const hue = currentMode()?.hue ?? 265;
-  document.documentElement.style.setProperty('--hue', hue);
-}
-
-/**
- * Draws the sentence: slot chunks become lockable blocks,
- * fixed template text stays plain.
- */
-function renderSentence({ animate = false } = {}) {
-  const fragment = document.createDocumentFragment();
-  let order = 0;
-  for (const chunk of state.chunks) {
-    if (chunk.sep) fragment.append(chunk.sep);
-    if (chunk.slot === null) {
-      fragment.append(createTextPiece(chunk.text, animate));
-    } else {
-      const locked = state.locked.has(chunk.slot);
-      fragment.append(createChunk(chunk, locked, animate && !locked, order++));
-    }
-  }
-  els.sentence.replaceChildren(fragment);
-  els.sentence.classList.remove('is-error');
-  els.unlockAll.hidden = state.locked.size === 0;
-}
-
-function createTextPiece(text, animate) {
-  const span = document.createElement('span');
-  span.className = animate ? 'sentence-text enter' : 'sentence-text';
-  span.textContent = text;
-  return span;
-}
-
-function createChunk(chunk, locked, animate, order) {
-  const el = document.createElement('span');
-  el.className = 'chunk';
-  el.dataset.slot = chunk.slot;
-  el.tabIndex = 0;
-  el.setAttribute('role', 'button');
-  el.setAttribute('aria-pressed', String(locked));
-  el.title = locked ? 'Verrouillé : clique pour libérer' : 'Clique pour verrouiller';
-
-  if (locked) {
-    const icon = document.createElement('span');
-    icon.className = 'chunk-lock';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '🔒';
-    el.append(icon);
-  }
-  el.append(chunk.text);
-
-  if (animate) {
-    el.classList.add('enter');
-    el.style.setProperty('--i', order);
-  }
-  return el;
-}
-
-/* ------------------------------------------------------------------ */
-/* Locks                                                               */
-/* ------------------------------------------------------------------ */
-
-function toggleLock(slot) {
-  const wasLocked = state.locked.delete(slot);
-  if (!wasLocked) state.locked.add(slot);
-  renderSentence();
-  // The sentence was redrawn: give focus back to the same block.
-  els.sentence.querySelector(`.chunk[data-slot="${slot}"]`)?.focus();
-  announce(wasLocked ? 'Morceau déverrouillé.' : 'Morceau verrouillé.');
-}
-
-function unlockAll() {
-  state.locked.clear();
-  renderSentence();
-  els.generate.focus();
-  announce('Tous les morceaux sont déverrouillés.');
-}
-
-function chunkSlotFromEvent(event) {
-  const chunk = event.target.closest('.chunk');
-  return chunk ? Number(chunk.dataset.slot) : null;
-}
-
-function onSentenceClick(event) {
-  const slot = chunkSlotFromEvent(event);
-  if (slot !== null) toggleLock(slot);
-}
-
-/** role="button" elements must react to Enter and Space like real buttons. */
-function onSentenceKeydown(event) {
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  const slot = chunkSlotFromEvent(event);
-  if (slot === null) return;
-  event.preventDefault();
-  toggleLock(slot);
-}
-
-/* ------------------------------------------------------------------ */
-/* Controls                                                            */
-/* ------------------------------------------------------------------ */
 
 function onModeChange(event) {
   if (event.target.name !== 'mode') return;
   state.modeId = event.target.value;
   state.locked.clear(); // locks belong to a template of the previous mode
-  applyModeTheme();
   savePrefs();
   generate();
 }
 
-function onAbsurdityInput() {
-  state.level = Number(els.absurdity.value);
-  updateAbsurdityLabel();
+function renderAbsurdity() {
+  const input = document.querySelector(`input[name="absurdity"][value="${state.level}"]`);
+  if (input) input.checked = true;
+}
+
+function onAbsurdityChange(event) {
+  if (event.target.name !== 'absurdity') return;
+  state.level = Number(event.target.value);
   savePrefs();
+  generate();
 }
 
-function updateAbsurdityLabel() {
-  els.absurdity.value = String(state.level);
-  const label = ABSURDITY_LABELS[state.level];
-  els.absurdityLabel.textContent = label;
-  els.absurdity.setAttribute('aria-valuetext', label);
-}
-
-/** Space / Enter anywhere (outside interactive elements) generates. */
+/**
+ * Space / Enter generate, unless focus is in a field or on a control
+ * that already reacts to these keys. Disabled while the panel is open.
+ */
 function onGlobalKeydown(event) {
   if (event.key !== ' ' && event.key !== 'Enter') return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (els.archives.open || !state.words) return;
   const target = event.target instanceof Element ? event.target : null;
-  const interactive = 'button, a, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]';
-  if (target?.closest(interactive)) return;
-  if (!state.words) return;
+  if (target?.closest('input, textarea, select, button, a, summary, [contenteditable="true"]')) return;
   event.preventDefault();
   generate();
+}
+
+/** Labels built in JS (lists, edition number) must follow the theme. */
+function onThemeChange() {
+  renderEdition();
+  renderArchives();
+  announce(`Thème : ${currentTheme().name}`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Edition line (date and day number)                                  */
+/* ------------------------------------------------------------------ */
+
+function renderEdition() {
+  const now = new Date();
+  els.editionDate.dateTime = dateKey(now);
+  els.editionDate.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(now);
+  els.editionNumber.textContent = `${label('numero')} ${dayOfYear(now)}`;
+}
+
+/** 1 for 1 January. Counted in calendar days, so clock changes do not matter. */
+function dayOfYear(date) {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const firstDay = Date.UTC(date.getFullYear(), 0, 1);
+  return Math.round((today - firstDay) / 86_400_000) + 1;
 }
 
 /* ------------------------------------------------------------------ */
 /* Sentence of the day                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Seeded with the UTC date: identical for every visitor on a given day. */
+/** Seeded with the calendar date: identical for every visitor on a given day. */
 function renderDaily() {
-  const now = new Date();
-  const daily = generateDailySentence(state.words, state.modes, now);
+  const daily = generateDailySentence(state.words, state.modes, new Date());
   state.dailyText = chunksToText(realize(daily.parts, daily.picks));
-  els.dailyText.textContent = state.dailyText;
-  els.dailyDate.dateTime = now.toISOString().slice(0, 10);
-  els.dailyDate.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(now);
+  for (const el of els.dailyTexts) el.textContent = state.dailyText;
 }
 
 /* ------------------------------------------------------------------ */
@@ -347,34 +465,95 @@ function toggleFavoriteText(text, modeId) {
   const wasFavorite = isFavorite(state.favorites, text);
   state.favorites = toggleFavorite(state.favorites, text, modeId);
   saveData('favorites', state.favorites);
-  renderFavorites();
-  renderHistory();
-  updateFavoriteButtons();
+  renderArchives();
   announce(wasFavorite ? 'Retirée des favoris.' : 'Ajoutée aux favoris.');
 }
 
-/** Syncs every ☆/⭐ toggle with the favorites list. */
-function updateFavoriteButtons() {
-  setToggle(els.favorite, isFavorite(state.favorites, currentText()));
-  setToggle(els.dailyFavorite, isFavorite(state.favorites, state.dailyText));
+function setPressed(button, pressed) {
+  button.setAttribute('aria-pressed', String(pressed));
 }
 
-function setToggle(button, pressed) {
-  button.setAttribute('aria-pressed', String(pressed));
-  const icon = button.querySelector('.fav-icon');
-  if (icon) icon.textContent = pressed ? '⭐' : '☆';
+/** Syncs every star toggle with the favorites list. */
+function updateFavoriteToggles() {
+  setPressed(els.favorite, isFavorite(state.favorites, currentText()));
+  for (const button of document.querySelectorAll('[data-daily="favorite"]')) {
+    setPressed(button, isFavorite(state.favorites, state.dailyText));
+  }
+  const count = state.favorites.length;
+  els.favoritesBadge.textContent = String(count);
+  els.favoritesBadge.hidden = count === 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Archives side panel                                                 */
+/* ------------------------------------------------------------------ */
+
+function openArchives() {
+  renderArchives();
+  els.archives.showModal();
+  els.archivesOpen.setAttribute('aria-expanded', 'true');
+}
+
+function onArchivesClose() {
+  els.archivesOpen.setAttribute('aria-expanded', 'false');
+  els.archivesOpen.focus();
+}
+
+/**
+ * A click on the backdrop (outside the panel content) closes the panel.
+ * The press must also start there: a text selection dragged out of the
+ * panel ends with a click on the dialog itself, which must not close it.
+ */
+let pressStartedOnBackdrop = false;
+
+function onArchivesPointerDown(event) {
+  pressStartedOnBackdrop = isOnBackdrop(event);
+}
+
+function onArchivesBackdropClick(event) {
+  if (pressStartedOnBackdrop && isOnBackdrop(event)) els.archives.close();
+  pressStartedOnBackdrop = false;
+}
+
+/**
+ * A press on the backdrop targets the <dialog> itself, but so does a
+ * press on the panel's own scrollbar: only a point outside the panel's
+ * box counts as the backdrop.
+ */
+function isOnBackdrop(event) {
+  if (event.target !== els.archives) return false;
+  const box = els.archives.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right
+    || event.clientY < box.top || event.clientY > box.bottom;
+}
+
+function renderArchives() {
+  renderFavorites();
+  renderHistory();
+  updateFavoriteToggles();
 }
 
 function renderFavorites() {
   const items = state.favorites.map((item) =>
     createListItem(item, [
-      iconButton('copy', '📋', `Copier : ${item.text}`),
-      iconButton('delete', '🗑️', `Supprimer des favoris : ${item.text}`),
+      iconButton('copy', 'i-copy', `${label('copier')} : ${item.text}`),
+      iconButton('delete', 'i-trash', `${label('supprimer')} : ${item.text}`),
     ]),
   );
   els.favoritesList.replaceChildren(...items);
   els.favoritesEmpty.hidden = items.length > 0;
-  els.favoritesCount.textContent = items.length ? `(${items.length})` : '';
+}
+
+function renderHistory() {
+  const items = state.history.map((item) => {
+    const star = iconButton('favorite', 'i-star', `${label('favori')} : ${item.text}`);
+    star.querySelector('svg').classList.add('icon-star');
+    setPressed(star, isFavorite(state.favorites, item.text));
+    return createListItem(item, [star, iconButton('copy', 'i-copy', `${label('copier')} : ${item.text}`)]);
+  });
+  els.historyList.replaceChildren(...items);
+  els.historyEmpty.hidden = items.length > 0;
+  els.historyClear.hidden = items.length === 0;
 }
 
 function onFavoritesClick(event) {
@@ -385,35 +564,17 @@ function onFavoritesClick(event) {
 }
 
 function deleteFavorite(item, button) {
-  // Keep keyboard focus nearby: next item, previous item, or the panel title.
+  // Keep keyboard focus nearby: next item, previous item, or the list title.
   const li = button.closest('li');
-  const neighbor = li.nextElementSibling ?? li.previousElementSibling;
-  const neighborId = neighbor?.dataset.id;
+  const neighborId = (li.nextElementSibling ?? li.previousElementSibling)?.dataset.id;
 
   state.favorites = removeFavorite(state.favorites, item.id);
   saveData('favorites', state.favorites);
-  renderFavorites();
-  renderHistory();
-  updateFavoriteButtons();
+  renderArchives();
   announce('Favori supprimé.');
 
   const target = neighborId && els.favoritesList.querySelector(`li[data-id="${neighborId}"] [data-action="delete"]`);
   (target || els.favoritesTitle).focus();
-}
-
-/* ------------------------------------------------------------------ */
-/* History                                                             */
-/* ------------------------------------------------------------------ */
-
-function renderHistory() {
-  const items = state.history.map((item) => {
-    const star = iconButton('favorite', isFavorite(state.favorites, item.text) ? '⭐' : '☆', `Favori : ${item.text}`);
-    star.setAttribute('aria-pressed', String(isFavorite(state.favorites, item.text)));
-    return createListItem(item, [star, iconButton('copy', '📋', `Copier : ${item.text}`)]);
-  });
-  els.historyList.replaceChildren(...items);
-  els.historyEmpty.hidden = items.length > 0;
-  els.historyClear.hidden = items.length === 0;
 }
 
 function onHistoryClick(event) {
@@ -430,14 +591,10 @@ function onHistoryClick(event) {
 function clearHistory() {
   state.history = [];
   saveData('history', state.history);
-  renderHistory();
-  els.generate.focus();
+  renderArchives();
+  els.archivesClose.focus();
   announce('Historique vidé.');
 }
-
-/* ------------------------------------------------------------------ */
-/* List helpers                                                        */
-/* ------------------------------------------------------------------ */
 
 function createListItem(item, buttons) {
   const li = document.createElement('li');
@@ -456,14 +613,14 @@ function createListItem(item, buttons) {
   return li;
 }
 
-function iconButton(action, icon, label) {
+function iconButton(action, icon, ariaLabel) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'icon-btn';
+  button.className = 'btn btn-icon';
   button.dataset.action = action;
-  button.setAttribute('aria-label', label);
-  button.title = label;
-  button.textContent = icon;
+  button.setAttribute('aria-label', ariaLabel);
+  button.title = ariaLabel;
+  button.append(createIcon(icon));
   return button;
 }
 
@@ -480,8 +637,9 @@ function listAction(event, list) {
 /* ------------------------------------------------------------------ */
 
 async function copyText(text, button) {
+  if (!text) return;
   const copied = await writeClipboard(text);
-  flashButton(button, copied ? 'Copié !' : 'Échec');
+  showCopyFeedback(button, copied);
   announce(copied ? 'Phrase copiée dans le presse-papier.' : 'Impossible de copier la phrase.');
 }
 
@@ -513,19 +671,21 @@ function legacyCopy(text) {
 }
 
 /**
- * Temporary visual feedback: the .btn-label shows `message`,
- * or, for icon-only buttons, the icon becomes a check mark.
+ * Visual feedback for 1.5 s: check icon and "copié" on success,
+ * cross icon and "échec" on failure (the label only if the button has text).
  */
-function flashButton(button, message) {
-  const label = button.querySelector('.btn-label') ?? button;
-  label.dataset.original ??= label.textContent;
-  label.textContent = label === button ? '✅' : message;
-  button.classList.add('is-done');
-  clearTimeout(button.flashTimer);
-  button.flashTimer = setTimeout(() => {
-    label.textContent = label.dataset.original;
-    button.classList.remove('is-done');
-  }, 1500);
+function showCopyFeedback(button, copied) {
+  const text = button.querySelector('.btn-label');
+  const stateClass = copied ? 'is-done' : 'is-failed';
+  setIcon(button, copied ? 'i-check' : 'i-close');
+  button.classList.add(stateClass);
+  if (text) text.textContent = label(copied ? 'copie' : 'copieEchec');
+  clearTimeout(button.feedbackTimer);
+  button.feedbackTimer = setTimeout(() => {
+    setIcon(button, 'i-copy');
+    button.classList.remove(stateClass);
+    if (text) text.textContent = label(text.dataset.label);
+  }, FEEDBACK_MS);
 }
 
 /* ------------------------------------------------------------------ */
@@ -565,10 +725,13 @@ function toggleSpeech(text) {
   synth.speak(utterance);
 }
 
+/** Switches the button between "listen" and "stop" (wording follows the theme). */
 function setSpeakingState(speaking) {
+  const text = els.speak.querySelector('.btn-label');
+  text.dataset.label = speaking ? 'arreter' : 'ecouter';
+  text.textContent = label(text.dataset.label);
+  setIcon(els.speak, speaking ? 'i-stop' : 'i-speaker');
   els.speak.classList.toggle('is-done', speaking);
-  els.speak.querySelector('.btn-label').textContent = speaking ? 'Stop' : 'Écouter';
-  els.speak.setAttribute('aria-label', speaking ? 'Arrêter la lecture' : 'Lire la phrase à voix haute');
 }
 
 /* ------------------------------------------------------------------ */

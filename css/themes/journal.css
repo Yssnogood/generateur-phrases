@@ -1,0 +1,466 @@
+/* ==========================================================================
+   Theme "journal": the front page of a satirical daily.
+   Playfair Display (titles), Newsreader (text), IBM Plex Mono (labels).
+   Cream paper, black ink, one red accent. Thin rules between zones,
+   square buttons, the sentence as the main headline, the sentence of the
+   day boxed in the margin (a banner on mobile).
+   Contrast: ink on paper 17:1, red on paper 5.2:1, paper on red 5.2:1.
+   ========================================================================== */
+
+[data-theme="journal"] {
+  --page-bg: #f4efe6;
+  --ink: #151515;
+  --muted: #4a4540;
+  --accent: #c41e17;
+  --accent-dark: #a3170f;
+  --accent-ink: #f4efe6;
+  --focus: #c41e17;
+  --panel-bg: #f4efe6;
+  --panel-width: 28rem;
+  --backdrop: rgb(21 21 21 / 0.5);
+  --rule: 1px solid var(--ink);
+  --rule-strong: 1.5px solid var(--ink);
+  --font-title: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-text: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-label: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-theme="journal"] body {
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+}
+
+[data-theme="journal"] ::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Mono labels in small capitals: the typographic voice of the page furniture. */
+[data-theme="journal"] :is(.edition, .theme-switcher, .modes-legend, .mode-option,
+  .kicker, .btn, .absurdity-legend, .level, .shortcuts, .daily-title,
+  .archives-subtitle, .colophon, .badge) {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Page frame ---------- */
+
+[data-theme="journal"] .app {
+  width: min(100% - 2.5rem, 76rem);
+}
+
+/* ---------- Masthead ---------- */
+
+[data-theme="journal"] .masthead {
+  border-bottom: 3px double var(--ink);
+}
+
+[data-theme="journal"] .utility-bar {
+  padding: 0.6rem 0;
+  border-bottom: var(--rule);
+}
+
+[data-theme="journal"] .edition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+[data-theme="journal"] .edition-number {
+  color: var(--accent);
+}
+
+[data-theme="journal"] .utilities {
+  gap: 1rem;
+}
+
+[data-theme="journal"] .btn-utility {
+  min-height: 36px;
+  padding: 0.3em 0.8em;
+}
+
+[data-theme="journal"] .theme-switcher-label {
+  color: var(--muted);
+}
+
+[data-theme="journal"] .theme-option {
+  min-height: 36px;
+  padding: 0.2em 0.35em;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+[data-theme="journal"] .theme-option:hover,
+[data-theme="journal"] .theme-option[aria-pressed="true"] {
+  color: var(--accent);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+
+[data-theme="journal"] .site-title {
+  padding: 0.35em 0 0.05em;
+  font-family: var(--font-title);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 9vw, 6.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+[data-theme="journal"] .tagline {
+  padding: 0.25rem 0 0.9rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- Sections bar (modes) ---------- */
+
+[data-theme="journal"] .modes {
+  border-bottom: var(--rule);
+}
+
+[data-theme="journal"] .modes-fieldset {
+  display: flex;
+  align-items: stretch;
+}
+
+[data-theme="journal"] .modes-legend {
+  float: left;
+  align-self: center;
+  margin-right: 1rem;
+  color: var(--accent);
+}
+
+[data-theme="journal"] .mode-list {
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+[data-theme="journal"] .mode-option span {
+  display: block;
+  padding: 0.85rem 0.9rem;
+  border-left: var(--rule);
+  white-space: nowrap;
+}
+
+[data-theme="journal"] .mode-option:first-child span {
+  border-left: 0;
+}
+
+[data-theme="journal"] .mode-option:hover span {
+  color: var(--accent);
+}
+
+[data-theme="journal"] .mode-option input:checked + span {
+  color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+[data-theme="journal"] .mode-option input:focus-visible + span {
+  outline-offset: -3px;
+}
+
+/* ---------- Front page grid ---------- */
+
+[data-theme="journal"] .stage {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "daily"
+    "headline"
+    "controls";
+  gap: 0;
+}
+
+[data-theme="journal"] .headline { grid-area: headline; }
+[data-theme="journal"] .controls { grid-area: controls; }
+[data-theme="journal"] .daily { grid-area: daily; }
+
+@media (min-width: 60rem) {
+  [data-theme="journal"] .stage {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-areas:
+      "headline daily"
+      "controls daily";
+    column-gap: 2.5rem;
+  }
+}
+
+/* ---------- Headline ---------- */
+
+[data-theme="journal"] .headline {
+  padding: 2rem 0 1.5rem;
+}
+
+[data-theme="journal"] .kicker {
+  margin-bottom: 0.9rem;
+  color: var(--accent);
+}
+
+[data-theme="journal"] .sentence {
+  font-family: var(--font-title);
+  font-weight: 900;
+  font-size: clamp(2.1rem, 4.6vw + 0.6rem, 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+[data-theme="journal"] .chunk-text {
+  text-decoration: underline 0.06em transparent;
+  text-underline-offset: 0.14em;
+  transition: background-color 150ms ease, color 150ms ease, text-decoration-color 150ms ease;
+}
+
+[data-theme="journal"] .chunk:hover .chunk-text {
+  text-decoration-color: var(--accent);
+}
+
+/* Locked piece: highlighted in red, like a marked-up proof.
+   A plain background would fill the font's whole content area (about
+   1.33em), taller than the 1.04 leading: each highlighted line would hide
+   the bottom of the line above. The fill is a solid image sized to one
+   line instead, drawn per line thanks to box-decoration-break: clone.
+   The padding/margin pair widens it a little without moving any word. */
+[data-theme="journal"] .chunk-text {
+  padding: 0 0.06em;
+  margin: 0 -0.06em;
+  background: no-repeat 0 0.24em / 100% 1.04em;
+}
+
+[data-theme="journal"] .chunk.is-locked .chunk-text {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  color: var(--accent-ink);
+  text-decoration-color: transparent;
+}
+
+/* Words outside the piece still draw above its highlight. */
+[data-theme="journal"] .sentence {
+  isolation: isolate;
+}
+
+[data-theme="journal"] .chunk.is-locked {
+  z-index: -1;
+}
+
+[data-theme="journal"] .chunk-toggle:focus-visible + .chunk-text {
+  outline-offset: 0.12em;
+}
+
+[data-theme="journal"] .help {
+  max-width: 40rem;
+  margin-top: 1.25rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---------- Controls ---------- */
+
+[data-theme="journal"] .controls {
+  padding: 1rem 0 2rem;
+  border-top: var(--rule);
+  gap: 1.25rem;
+}
+
+[data-theme="journal"] .btn {
+  border: var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+[data-theme="journal"] .btn:hover {
+  background: var(--ink);
+  color: var(--page-bg);
+}
+
+/* "Réimprimer" is the only filled red button. */
+[data-theme="journal"] .btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+[data-theme="journal"] .btn-primary:hover {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  color: var(--accent-ink);
+}
+
+[data-theme="journal"] .btn[aria-pressed="true"],
+[data-theme="journal"] .btn.is-done {
+  background: var(--ink);
+  color: var(--page-bg);
+}
+
+[data-theme="journal"] .btn.is-failed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="journal"] .btn-quiet {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+[data-theme="journal"] .badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+  letter-spacing: 0;
+}
+
+[data-theme="journal"] .absurdity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+[data-theme="journal"] .absurdity-legend {
+  float: left;
+  color: var(--accent);
+}
+
+[data-theme="journal"] .absurdity-options {
+  gap: 0.25rem 1.25rem;
+}
+
+[data-theme="journal"] .level span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 36px;
+}
+
+/* A small square checkbox drawn in ink, filled red when chosen. */
+[data-theme="journal"] .level span::before {
+  content: "";
+  width: 0.9rem;
+  height: 0.9rem;
+  border: var(--rule-strong);
+}
+
+[data-theme="journal"] .level input:checked + span::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--page-bg);
+}
+
+[data-theme="journal"] .shortcuts {
+  color: var(--muted);
+}
+
+@media (hover: none) {
+  [data-theme="journal"] .shortcuts {
+    display: none;
+  }
+}
+
+/* ---------- Sentence of the day: margin box, banner on mobile ---------- */
+
+[data-theme="journal"] .daily {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 0;
+  border-bottom: var(--rule);
+}
+
+[data-theme="journal"] .daily-title {
+  grid-column: 1 / -1;
+  color: var(--accent);
+}
+
+[data-theme="journal"] .daily-text {
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+[data-theme="journal"] .daily-actions {
+  gap: 0.25rem;
+}
+
+@media (min-width: 60rem) {
+  [data-theme="journal"] .daily {
+    align-self: start;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+    margin-top: 2rem;
+    padding: 0 0 0 1.5rem;
+    border-bottom: 0;
+    border-left: var(--rule);
+  }
+
+  [data-theme="journal"] .daily-title {
+    padding-bottom: 0.6rem;
+    border-bottom: var(--rule);
+  }
+
+  [data-theme="journal"] .daily-text {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+[data-theme="journal"] .colophon {
+  padding: 1rem 0 2.5rem;
+  border-top: 3px double var(--ink);
+  color: var(--muted);
+}
+
+/* ---------- Archives panel ---------- */
+
+[data-theme="journal"] .archives {
+  border-left: var(--rule-strong);
+}
+
+[data-theme="journal"] .archives-head {
+  padding-bottom: 0.75rem;
+  border-bottom: 3px double var(--ink);
+}
+
+[data-theme="journal"] .archives-title {
+  font-family: var(--font-title);
+  font-weight: 900;
+  font-size: 2.25rem;
+}
+
+[data-theme="journal"] .archives-section-head {
+  gap: 1rem;
+}
+
+[data-theme="journal"] .archives-subtitle {
+  color: var(--accent);
+}
+
+[data-theme="journal"] .archives-daily .daily-text {
+  margin: 0.6rem 0;
+  font-size: 1.15rem;
+}
+
+[data-theme="journal"] .item {
+  border-top: var(--rule);
+}
+
+[data-theme="journal"] .item-text {
+  line-height: 1.4;
+}
+
+[data-theme="journal"] .empty {
+  margin-top: 0.6rem;
+  font-style: italic;
+  color: var(--muted);
+}
