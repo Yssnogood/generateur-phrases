@@ -193,8 +193,9 @@ Tips:
 - A new bank is just a new key, e.g. `"animal": [...]`, then use `{animal}` in a
   template. Bank names must not contain `_`. Entries of simple banks may also be
   plain strings.
-- Keep at least 30 entries per bank (35 for the banks added with the study
-  mode): the tests page checks it.
+- Keep at least 30 entries per bank, and 35 in `archetype`, `historique`,
+  `metier`, `objet`, `lieu`, `maladie`, `source` and `liaison`: the tests page
+  checks it.
 
 ## Adding a mode
 
