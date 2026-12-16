@@ -186,17 +186,16 @@ function generate() {
 /* ------------------------------------------------------------------ */
 
 /**
- * Draws the sentence: slot chunks become lockable <button>s,
+ * Draws the sentence: slot chunks become lockable pieces (see createChunk),
  * fixed template words become plain <span class="word">s.
  */
 function renderSentence() {
   const fragment = document.createDocumentFragment();
   for (const chunk of state.chunks) {
-    if (chunk.sep) fragment.append(chunk.sep);
     if (chunk.slot === null) {
-      fragment.append(...createWords(chunk.text));
+      chunk.text.split(' ').forEach((word, i) => fragment.append(i === 0 ? chunk.sep : ' ', createWord(word)));
     } else {
-      fragment.append(createChunk(chunk, state.locked.has(chunk.slot)));
+      fragment.append(chunk.sep, createChunk(chunk, state.locked.has(chunk.slot)));
     }
   }
   els.sentence.replaceChildren(fragment);
@@ -207,32 +206,53 @@ function renderSentence() {
 }
 
 /** Fixed text, one span per word (animations work word by word or line by line). */
-function createWords(text) {
-  const nodes = [];
-  text.split(' ').forEach((word, i) => {
-    if (i > 0) nodes.push(' ');
-    const span = document.createElement('span');
-    span.className = 'word';
-    span.textContent = word;
-    nodes.push(span);
-  });
-  return nodes;
+function createWord(text) {
+  const span = document.createElement('span');
+  span.className = 'word';
+  span.textContent = text;
+  return span;
 }
 
+/**
+ * A lockable piece of the sentence:
+ *
+ *   <span class="chunk" data-slot="2">
+ *     <button class="chunk-toggle" aria-pressed="false">un pigeon</button>
+ *     <span class="chunk-text" aria-hidden="true">[padlock] un pigeon</span>
+ *   </span>
+ *
+ * A <button> is always laid out as one unbreakable box (even with
+ * display: inline), which breaks the flow of a headline: a long piece
+ * takes the full width and punctuation can land alone on the next line.
+ * So the real button, used by keyboard and screen readers, is visually
+ * hidden, and the visible text is an inline span that wraps like text.
+ * A click on that text toggles the lock; keyboard focus on the button
+ * draws the focus ring around the text (see base.css).
+ */
 function createChunk(chunk, locked) {
+  const piece = document.createElement('span');
+  piece.className = locked ? 'chunk is-locked' : 'chunk';
+  piece.dataset.slot = chunk.slot;
+
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'chunk';
-  button.dataset.slot = chunk.slot;
+  button.className = 'chunk-toggle';
+  button.textContent = chunk.text;
   button.setAttribute('aria-pressed', String(locked));
   button.setAttribute('aria-describedby', 'lock-help');
 
   const text = document.createElement('span');
   text.className = 'chunk-text';
-  text.textContent = chunk.text;
+  text.setAttribute('aria-hidden', 'true');
+  // The padlock stays glued to the first word (an icon is a line-break opportunity).
+  const [first, ...rest] = chunk.text.split(' ');
+  const head = document.createElement('span');
+  head.className = 'nobreak';
+  head.append(createIcon('i-lock', 'lock-icon'), first);
+  text.append(head, rest.length ? ` ${rest.join(' ')}` : '');
 
-  button.append(createIcon('i-lock', 'lock-icon'), text);
-  return button;
+  piece.append(button, text);
+  return piece;
 }
 
 /** <svg class="icon …"><use href="#name"/></svg>, hidden from screen readers. */
@@ -260,7 +280,7 @@ function toggleLock(slot) {
   if (!wasLocked) state.locked.add(slot);
   renderSentence();
   // The sentence was redrawn: give focus back to the same piece.
-  els.sentence.querySelector(`.chunk[data-slot="${slot}"]`)?.focus();
+  els.sentence.querySelector(`.chunk[data-slot="${slot}"] .chunk-toggle`)?.focus();
   announce(wasLocked ? 'Morceau libéré.' : 'Morceau verrouillé.');
 }
 
