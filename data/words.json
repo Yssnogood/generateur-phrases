@@ -36,7 +36,7 @@
     { "text": "les nains de jardin du quartier", "genre": "m", "nombre": "pl", "absurdite": 3 },
     { "text": "une baguette consciente d'elle-même", "genre": "f", "nombre": "sg", "absurdite": 3 },
     { "text": "le homard qui hante la cantine", "genre": "m", "nombre": "sg", "absurdite": 3 },
-    { "text": "deux pingouins en costume trois-pièces", "genre": "m", "nombre": "pl", "absurdite": 3 },
+    { "text": "les pingouins en costume trois-pièces", "genre": "m", "nombre": "pl", "absurdite": 3 },
     { "text": "un sanglier végan", "genre": "m", "nombre": "sg", "absurdite": 3 },
     { "text": "les huîtres du réveillon", "genre": "f", "nombre": "pl", "absurdite": 3 },
     { "text": "un robot aspirateur mélancolique", "genre": "m", "nombre": "sg", "absurdite": 3 }

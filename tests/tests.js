@@ -265,8 +265,8 @@ function dataTests(words, modes, themes, page) {
     }
     const plural = [...SUBJECT_BANKS].flatMap((bank) => words[bank] ?? []).filter((e) => e.nombre === 'pl');
     assert(plural.length >= 25, `${plural.length} plural subjects`);
-    // "de {sujet:pl}" must read well: "des voisins", "de deux pingouins".
-    for (const e of plural) assert(/^(les|mes|ses|nos|deux|trois) /i.test(e.text), `plural subject "${e.text}"`);
+    // "{stat} de {sujet:pl}" must contract: "48 % des voisins", never "de deux pingouins".
+    for (const e of plural) assert(/^les /i.test(e.text), `plural subject "${e.text}"`);
   });
 
   test('data: places come with their preposition, transitions end with , or :', () => {
@@ -317,6 +317,26 @@ function dataTests(words, modes, themes, page) {
     for (const theme of themes.themes) {
       for (const key of keys) assert(key in theme.labels, `${theme.id}: missing label "${key}"`);
       assertEqual(theme.labels.niveaux?.length, 3, `${theme.id}: niveaux`);
+    }
+  });
+
+  test('data: per-theme mode names point to existing modes', () => {
+    const ids = new Set(modes.map((mode) => mode.id));
+    for (const theme of themes.themes) {
+      for (const [id, name] of Object.entries(theme.labels.mode ?? {})) {
+        assert(ids.has(id), `${theme.id}: label for unknown mode "${id}"`);
+        assert(typeof name === 'string' && name.trim() !== '', `${theme.id}: empty name for mode "${id}"`);
+      }
+    }
+  });
+
+  test('data: the scientific study mode has its templates and theme names', () => {
+    const etude = modes.find((mode) => mode.id === 'etude');
+    assert(etude, 'mode "etude" is missing');
+    assert(etude.templates.length >= 10, `only ${etude.templates.length} templates`);
+    const expected = { journal: 'Sciences', stickers: 'Étude sérieuse', minimal: 'étude scientifique' };
+    for (const theme of themes.themes) {
+      if (theme.id in expected) assertEqual(theme.labels.mode?.etude, expected[theme.id], `${theme.id}: mode name`);
     }
   });
 

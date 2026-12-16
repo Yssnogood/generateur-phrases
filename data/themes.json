@@ -38,6 +38,7 @@
         "vider": "Vider",
         "viderHistorique": "Vider les éditions précédentes",
         "supprimer": "Supprimer",
+        "mode": { "etude": "Sciences" },
         "colophon": "Imprimé en JavaScript vanilla. Aucune information n’a été vérifiée."
       }
     },
@@ -78,6 +79,7 @@
         "vider": "Vider",
         "viderHistorique": "Vider l’historique",
         "supprimer": "Supprimer",
+        "mode": { "etude": "Étude sérieuse" },
         "colophon": "Fait main, en JavaScript vanilla, avec beaucoup de colle."
       }
     },
@@ -119,6 +121,7 @@
         "vider": "vider",
         "viderHistorique": "vider l’historique",
         "supprimer": "supprimer",
+        "mode": { "etude": "étude scientifique" },
         "colophon": ""
       }
     }

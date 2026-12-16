@@ -127,7 +127,7 @@
 }
 
 /* Narrower windows: the modes move to a second line under the first. */
-@media (max-width: 85rem) {
+@media (max-width: 96rem) {
   [data-theme="minimal"] .app {
     grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-rows: auto auto 1fr;
@@ -237,9 +237,9 @@
   scrollbar-width: thin;
 }
 
-/* On its own line (see the 85rem query above) the menu wraps instead:
+/* On its own line (see the 96rem query above) the menu wraps instead:
    every mode stays visible. */
-@media (max-width: 85rem) {
+@media (max-width: 96rem) {
   [data-theme="minimal"] .mode-list {
     flex-wrap: wrap;
     overflow-x: visible;

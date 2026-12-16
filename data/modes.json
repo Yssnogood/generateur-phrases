@@ -111,6 +111,24 @@
         "{ville} : {stat} des habitants affirment avoir croisé {historique} {lieu}.",
         "{ville} : {hospitalisé|hospitalisée|hospitalisés|hospitalisées} pour {maladie}, {metier} {accuse|accusent} {objet}."
       ]
+    },
+    {
+      "id": "etude",
+      "label": "Étude scientifique",
+      "templates": [
+        "{source}, {stat} de {sujet:pl} {verbe} {complement} sans le savoir.",
+        "{source}, {historique} souffrait en réalité de {maladie}.",
+        "Étude choc : {stat} de {sujet:pl} {verbe_passe} {complement} au moins une fois dans leur vie.",
+        "{source}, {sujet} {verbe} {complement} {stat} plus souvent que la moyenne.",
+        "{source}, {archetype} {a|ont} {stat} de risques d'attraper {maladie} {lieu}.",
+        "{source}, {metier:sg} sur deux {verbe} {complement} {circonstance}.",
+        "D'après les chercheurs, {maladie} toucherait {stat} de {archetype:pl} vivant {lieu}.",
+        "{source}, manger {objet} tous les jours réduit de {stat} le risque d'attraper {maladie}.",
+        "{source}, {historique} aurait inventé {objet} {lieu}.",
+        "{source}, regarder {objet} pendant dix minutes guérit {maladie} dans {stat} des cas.",
+        "Exclusif : {stat} de {sujet:pl} préfèrent {objet} à {complement}, {source}.",
+        "Résultat d'une étude menée {lieu} : {stat} de {sujet:pl} {verbe} {complement} {circonstance}."
+      ]
     }
   ]
 }
