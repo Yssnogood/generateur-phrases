@@ -61,6 +61,9 @@ async function init() {
   restoreSavedState();
   renderModes();
   revealCheckedMode();
+  // Web fonts (display=swap) and rotations change the width of the options.
+  document.fonts?.ready.then(revealCheckedMode);
+  window.addEventListener('resize', revealCheckedMode);
   renderAbsurdity();
   renderEdition();
   bindEvents();
@@ -447,6 +450,7 @@ function onGlobalKeydown(event) {
 function onThemeChange() {
   renderModeLabels();
   revealCheckedMode();
+  document.fonts?.ready.then(revealCheckedMode);
   renderEdition();
   renderArchives();
   announce(`Thème : ${currentTheme().name}`);

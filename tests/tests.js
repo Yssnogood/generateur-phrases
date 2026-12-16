@@ -265,8 +265,8 @@ function dataTests(words, modes, themes, page) {
     }
     const plural = [...SUBJECT_BANKS].flatMap((bank) => words[bank] ?? []).filter((e) => e.nombre === 'pl');
     assert(plural.length >= 25, `${plural.length} plural subjects`);
-    // "de {sujet:pl}" must read well: "des voisins", "de deux pingouins".
-    for (const e of plural) assert(/^(les|mes|ses|nos|deux|trois) /i.test(e.text), `plural subject "${e.text}"`);
+    // "{stat} de {sujet:pl}" must contract: "48 % des voisins", never "de deux pingouins".
+    for (const e of plural) assert(/^les /i.test(e.text), `plural subject "${e.text}"`);
   });
 
   test('data: places come with their preposition, transitions end with , or :', () => {
