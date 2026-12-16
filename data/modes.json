@@ -63,19 +63,19 @@
         "Il faut sauver {sujet}",
         "Quand {sujet} {rencontre|rencontrent} {complement}",
         "Les aventures extraordinaires de {sujet}",
-        "{sujet} {va|vont} à {lieu}"
+        "{sujet} {va|vont} à {ville}"
       ]
     },
     {
       "id": "faitdivers",
       "label": "Fait divers",
       "templates": [
-        "{lieu} : {sujet} {verbe_passe} {complement} {circonstance}.",
-        "{lieu} : {sujet} {verbe} {complement} depuis trois semaines, la mairie ne réagit pas.",
-        "Insolite près de {lieu} : {sujet} {verbe_passe} {complement} {raison}.",
-        "{lieu} : {interpellé|interpellée|interpellés|interpellées} {circonstance}, {sujet} {affirme|affirment} avoir agi {raison}.",
-        "{lieu} : la gendarmerie recherche activement {sujet}, {vu|vue|vus|vues} pour la dernière fois {circonstance}.",
-        "Drame à {lieu} : {sujet} {verbe_passe} {complement} en direct à la télé."
+        "{ville} : {sujet} {verbe_passe} {complement} {circonstance}.",
+        "{ville} : {sujet} {verbe} {complement} depuis trois semaines, la mairie ne réagit pas.",
+        "Insolite près de {ville} : {sujet} {verbe_passe} {complement} {raison}.",
+        "{ville} : {interpellé|interpellée|interpellés|interpellées} {circonstance}, {sujet} {affirme|affirment} avoir agi {raison}.",
+        "{ville} : la gendarmerie recherche activement {sujet}, {vu|vue|vus|vues} pour la dernière fois {circonstance}.",
+        "Drame à {ville} : {sujet} {verbe_passe} {complement} en direct à la télé."
       ]
     }
   ]

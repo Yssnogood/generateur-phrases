@@ -2,10 +2,10 @@
  * tests.js — tiny in-browser test runner, no dependencies.
  * Checks the grammar engine, the generator and the integrity of the data.
  */
-import { realize, chunksToText, startsWithVowelSound } from '../js/grammar.js';
+import { realize, chunksToText, startsWithVowelSound, SUBJECT_BANKS } from '../js/grammar.js';
 import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
-  absurdityOf, mulberry32, slotsOf, dateKey, fakeStat,
+  absurdityOf, mulberry32, slotsOf, dateKey, fakeStat, GENERATED_BANKS,
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
@@ -105,7 +105,7 @@ function grammarTests(words) {
     ['que + infinitive → qu’avaler', 'Mieux vaut {verbe_inf} {complement} que {verbe_inf} {complement}.',
       { 0: verb('manger'), 1: subject('le hamster'), 2: verb('avaler'), 3: subject('les huîtres') },
       'Mieux vaut manger le hamster qu’avaler les huîtres.'],
-    ['4-way variant agrees with a following subject', '{lieu} : {vu|vue|vus|vues} hier, {sujet} {a|ont} ri.',
+    ['4-way variant agrees with a following subject', '{ville} : {vu|vue|vus|vues} hier, {sujet} {a|ont} ri.',
       { 0: 'Vesoul', 1: subject('les huîtres', 'f', 'pl') },
       `Vesoul${NBSP}: vues hier, les huîtres ont ri.`],
     ['de des → de', '{sujet} {verbe} {complement}.',
@@ -244,11 +244,59 @@ function dataTests(words, modes, themes, page) {
     }
   });
 
+  const NEW_BANKS = ['archetype', 'historique', 'maladie', 'lieu', 'source', 'objet', 'metier', 'liaison'];
+
+  test('data: the new banks exist with at least 35 entries', () => {
+    for (const bank of NEW_BANKS) assert(words[bank]?.length >= 35, `${bank}: ${words[bank]?.length ?? 0} entries`);
+  });
+
+  test('data: subjects and objects carry gender and number', () => {
+    for (const bank of [...SUBJECT_BANKS, 'objet', 'maladie']) {
+      for (const e of words[bank] ?? []) {
+        assert(['m', 'f'].includes(e.genre) && ['sg', 'pl'].includes(e.nombre), `${bank}: "${e.text}"`);
+      }
+    }
+    for (const e of words.historique) assertEqual(e.nombre, 'sg', `historique "${e.text}"`);
+  });
+
+  test('data: every bank has realistic entries, and plural subjects exist for {sujet:pl}', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      assert(entries.some((e) => absurdityOf(e) === 1), `${bank}: no entry at level 1`);
+    }
+    const plural = [...SUBJECT_BANKS].flatMap((bank) => words[bank] ?? []).filter((e) => e.nombre === 'pl');
+    assert(plural.length >= 25, `${plural.length} plural subjects`);
+    // "de {sujet:pl}" must read well: "des voisins", "de deux pingouins".
+    for (const e of plural) assert(/^(les|mes|ses|nos|deux|trois) /i.test(e.text), `plural subject "${e.text}"`);
+  });
+
+  test('data: places come with their preposition, transitions end with , or :', () => {
+    for (const e of words.lieu) assert(/^(à|au|aux|en|dans|sur|sous|près|chez|devant|derrière|par) /.test(e.text), `lieu "${e.text}"`);
+    for (const e of words.liaison) assert(/[,:]$/.test(e.text), `liaison "${e.text}"`);
+  });
+
+  test('data: banks mixed into one placeholder share no entry', () => {
+    for (const group of [[...SUBJECT_BANKS], ['complement', 'objet']]) {
+      const texts = group.flatMap((bank) => (words[bank] ?? []).map((e) => e.text.toLowerCase()));
+      const dupes = texts.filter((text, i) => texts.indexOf(text) !== i);
+      assertEqual(dupes.join(', '), '', `duplicates across ${group.join(', ')}`);
+    }
+  });
+
+  test('data: entry texts are clean and unique within their bank', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      const texts = entries.map((e) => e.text ?? e.inf);
+      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
+      for (const text of texts) {
+        assert(text === text.trim() && !/ {2}|[.]$/.test(text), `${bank}: "${text}"`);
+      }
+    }
+  });
+
   test('data: every placeholder points to an existing bank', () => {
     for (const mode of modes) {
       for (const template of mode.templates) {
         for (const slot of slotsOf(parseTemplate(template))) {
-          assert(words[slot.bank], `${mode.id}: unknown bank "${slot.bank}" in "${template}"`);
+          assert(words[slot.bank] || GENERATED_BANKS.includes(slot.bank), `${mode.id}: unknown bank "${slot.bank}" in "${template}"`);
         }
       }
     }
