@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stress check · générateur de phrases absurdes</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <style>
+    body { max-width: 70rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.5 ui-monospace, Consolas, monospace; color: #151515; background: #fff; }
+    h1 { font-size: 1.3rem; }
+    #summary { padding: 0.6rem 0.9rem; font-weight: 700; }
+    .pass { background: #dff5e1; color: #0b5d1e; }
+    .fail { background: #fde2e1; color: #8a1510; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top; }
+    td.number { text-align: right; }
+    ul { margin: 0; padding-left: 1.2rem; }
+    .samples li { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Stress check: generated French</h1>
+  <p>
+    For every mode and every absurdity level, generates sentences and flags: leftover
+    placeholder, double space, missed contraction (de le, à le, de les, à les, de des),
+    missed elision (le, la, de, que… before a vowel). Options in the URL:
+    <code>?count=500&amp;seed=7</code>. From the console: <code>stressCheck()</code>.
+  </p>
+  <p id="summary" role="status">Running…</p>
+  <table>
+    <thead><tr><th>Mode</th><th>Sentences</th><th>Problems</th><th>First problems</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <h2>Samples</h2>
+  <ul id="samples" class="samples"></ul>
+
+  <script type="module">
+    import { runStressCheck, sentenceText } from './check.js';
+    import { generateSentence } from '../js/generator.js';
+
+    const params = new URLSearchParams(location.search);
+    const count = Number(params.get('count')) || 200;
+    const seed = Number(params.get('seed')) || 2026;
+
+    const [words, modesFile] = await Promise.all([
+      fetch('../data/words.json').then((r) => r.json()),
+      fetch('../data/modes.json').then((r) => r.json()),
+    ]);
+    const report = runStressCheck(words, modesFile.modes, { count, seed });
+
+    const rows = document.getElementById('rows');
+    for (const { mode, total, problems } of report) {
+      const row = rows.insertRow();
+      row.className = problems.length ? 'fail' : '';
+      row.insertCell().textContent = mode;
+      Object.assign(row.insertCell(), { className: 'number', textContent: total });
+      Object.assign(row.insertCell(), { className: 'number', textContent: problems.length });
+      const list = document.createElement('ul');
+      for (const { issue, text } of problems.slice(0, 5)) {
+        list.append(Object.assign(document.createElement('li'), { textContent: `${issue}: ${text}` }));
+      }
+      row.insertCell().append(list);
+    }
+
+    const failures = report.reduce((sum, r) => sum + r.problems.length, 0);
+    const total = report.reduce((sum, r) => sum + r.total, 0);
+    const summary = document.getElementById('summary');
+    summary.className = failures ? 'fail' : 'pass';
+    summary.dataset.failures = String(failures);
+    summary.textContent = `${total} sentences, ${failures} problem${failures === 1 ? '' : 's'} (seed ${seed})`;
+
+    // A few sentences per mode, to read them.
+    const samples = document.getElementById('samples');
+    for (const mode of modesFile.modes) {
+      for (let i = 0; i < 3; i++) {
+        const text = sentenceText(generateSentence({ words, mode, level: 3 }));
+        samples.append(Object.assign(document.createElement('li'), { textContent: `[${mode.id}] ${text}` }));
+      }
+    }
+  </script>
+</body>
+</html>
