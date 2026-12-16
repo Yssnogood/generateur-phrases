@@ -290,10 +290,12 @@ function dataTests(words, modes, themes, page) {
   test('data: entry texts are clean and unique within their bank', () => {
     for (const [bank, entries] of Object.entries(words)) {
       const texts = entries.map((e) => e.inf ?? entryText(e));
-      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
-      for (const text of texts) {
+      for (const [i, text] of texts.entries()) {
+        // Empty: an object without "text" (or "inf"), e.g. a typo in the key.
+        assert(text !== '', `${bank}: entry without text ${JSON.stringify(entries[i])}`);
         assert(text === text.trim() && !/ {2}|[.]$/.test(text), `${bank}: "${text}"`);
       }
+      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
     }
   });
 
