@@ -7,6 +7,7 @@ import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
   absurdityOf, mulberry32, slotsOf, dateKey,
 } from '../js/generator.js';
+import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -288,6 +289,34 @@ function dataTests(words, modes, themes, page) {
       assertEqual(theme.labels.niveaux?.length, 3, `${theme.id}: niveaux`);
     }
   });
+
+  test('data: theme animations and backgrounds are valid', () => {
+    for (const theme of themes.themes) {
+      if ('animation' in theme) {
+        assert(ANIMATION_NAMES.includes(theme.animation), `${theme.id}: unknown animation "${theme.animation}"`);
+      }
+      if ('backgrounds' in theme) {
+        assert(Number.isInteger(theme.backgrounds) && theme.backgrounds >= 2, `${theme.id}: backgrounds`);
+      }
+    }
+  });
+}
+
+function animationTests(words) {
+  test('animations: the word pool holds unique real words', () => {
+    const pool = buildWordPool(words);
+    assert(pool.length > 100, `only ${pool.length} words`);
+    assertEqual(new Set(pool).size, pool.length, 'duplicates');
+    for (const word of pool) assert(/^[\p{L}’'-]{3,}$/u.test(word), `odd word "${word}"`);
+    assertEqual(buildWordPool({ sujet: [{ text: 'un pigeon', genre: 'm', absurdite: 2 }] }).join(','), 'pigeon', 'small bank');
+  });
+
+  test('animations: tilts stay between -2 and 2 degrees', () => {
+    for (let i = 0; i < 500; i++) {
+      const tilt = randomTilt();
+      assert(tilt >= -2 && tilt <= 2, `tilt ${tilt}`);
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -326,6 +355,7 @@ async function run() {
     suite('grammar', () => grammarTests(data.words));
     suite('generator', () => generatorTests(data.words, data.modes));
     suite('data', () => dataTests(data.words, data.modes, data.themes, data.page));
+    suite('animations', () => animationTests(data.words));
   }
   report();
 }

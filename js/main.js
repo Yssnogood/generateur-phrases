@@ -11,6 +11,7 @@ import {
   isFavorite, toggleFavorite, removeFavorite, sanitizeItems,
 } from './storage.js';
 import { initThemes, label, currentTheme, nextBackground } from './themes.js';
+import { animateSentence, randomTilt, buildWordPool } from './animations.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FEEDBACK_MS = 1500;
@@ -24,6 +25,8 @@ const state = {
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
   locked: new Set(),    // indexes of locked slots
+  tilts: new Map(),     // slot -> tilt in degrees, drawn again with the piece
+  wordPool: [],         // every word of the banks (slot-machine reels)
   dailyText: '',        // sentence of the day
   favorites: [],        // [{ id, text, modeId, date }], newest first
   history: [],          // same shape, last 20 sentences
@@ -48,6 +51,7 @@ async function init() {
       initThemes().catch((error) => console.warn('Themes unavailable:', error)),
     ]);
     state.words = words;
+    state.wordPool = buildWordPool(words);
     state.modes = modesFile.modes;
   } catch (error) {
     showLoadError(error);
@@ -172,8 +176,17 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
+  const freshSlots = new Set(state.chunks
+    .filter((chunk) => chunk.slot !== null && !state.locked.has(chunk.slot))
+    .map((chunk) => chunk.slot));
+  for (const slot of freshSlots) state.tilts.set(slot, randomTilt());
+
   nextBackground(); // themes with several background colors change it each time
   renderSentence();
+  animateSentence(currentTheme()?.animation, els.sentence, {
+    slots: freshSlots,
+    template: !state.sentence.keptTemplate,
+  }, state.wordPool);
   announce(currentText());
 
   state.history = pushHistory(state.history, createItem(currentText(), state.modeId));
@@ -291,15 +304,26 @@ function createChunk(chunk, locked) {
   const text = document.createElement('span');
   text.className = 'chunk-text';
   text.setAttribute('aria-hidden', 'true');
-  // The padlock stays glued to the first word (an icon is a line-break opportunity).
-  const [first, ...rest] = chunk.text.split(' ');
+  // Random tilt, kept while the piece is locked (used by the stickers theme).
+  text.style.setProperty('--tilt', `${state.tilts.get(chunk.slot) ?? 0}deg`);
+  // One span per word, for the animations. The padlock stays glued to
+  // the first word (an icon is a line-break opportunity).
+  const [first, ...rest] = chunk.text.split(' ').map(createPieceWord);
   const head = document.createElement('span');
   head.className = 'nobreak';
   head.append(createIcon('i-lock', 'lock-icon'), first);
-  text.append(head, rest.length ? ` ${rest.join(' ')}` : '');
+  text.append(head);
+  for (const word of rest) text.append(' ', word);
 
   piece.append(button, text);
   return piece;
+}
+
+function createPieceWord(text) {
+  const span = document.createElement('span');
+  span.className = 'piece-word';
+  span.textContent = text;
+  return span;
 }
 
 /** <svg class="icon …"><use href="#name"/></svg>, hidden from screen readers. */

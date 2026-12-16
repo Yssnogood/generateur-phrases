@@ -253,6 +253,31 @@ button {
   display: inline-block;
 }
 
+/* ---------- Slot-machine reels (see animations.js) ----------
+   While it spins, a word turns transparent to keep its place and a reel
+   laid over its box scrolls through random words. */
+
+/* text-fill-color, not color: the word's color keeps following the page's
+   color transition, and the reel inherits it, so both always match. */
+.is-spinning {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+
+.reel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-text-fill-color: currentColor;
+  pointer-events: none;
+}
+
+.reel-strip,
+.reel-strip > span {
+  display: block;
+  white-space: nowrap;
+}
+
 /* ---------- Default layout ----------
    A plain single column, so a new theme works before it defines its own. */
 
