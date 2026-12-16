@@ -9,7 +9,12 @@
         "{circonstance}, {sujet} {verbe_passe} {complement}.",
         "{sujet} {verbe_passe} {complement} {circonstance}, {raison}.",
         "Personne ne sait pourquoi, mais {sujet} {verbe} {complement} {circonstance}.",
-        "Il paraît que {sujet} {verbe_passe} {complement} {raison}."
+        "Il paraît que {sujet} {verbe_passe} {complement} {raison}.",
+        "{source}, {archetype} {verbe_passe} {objet} {lieu}.",
+        "{lieu}, {historique} {verbe} {complement}, et personne ne trouve ça bizarre.",
+        "{metier} {verbe} {objet} {circonstance}. {liaison} {sujet} {verbe_passe} {complement}.",
+        "Depuis que {historique} {verbe_passe} {objet}, {archetype} {verbe} {complement} {lieu}.",
+        "{archetype} {a|ont} attrapé {maladie} {lieu} : {stat} de chances que ça recommence."
       ]
     },
     {
@@ -21,7 +26,13 @@
         "Ce n'est pas ma faute ! {sujet} {verbe_passe} {complement} {circonstance}.",
         "Je n'ai pas pu rendre mon dossier parce que {sujet} {verbe_passe} {complement}.",
         "Si je n'ai pas répondu, c'est que {sujet} {verbe_passe} {complement} {circonstance}.",
-        "Excusez mon absence, {sujet} {verbe_passe} {complement} et la situation est encore tendue."
+        "Excusez mon absence, {sujet} {verbe_passe} {complement} et la situation est encore tendue.",
+        "Désolé, je n'ai pas pu venir : j'ai {maladie} depuis que {historique} {verbe_passe} {objet} {lieu}.",
+        "Je suis en arrêt maladie pour {maladie}, {source}.",
+        "Pardon pour le retard : {metier} {m'a|m'ont} retenu {lieu} pendant trois heures.",
+        "Je ne peux pas rendre le dossier : {archetype} {verbe_passe} {objet}. {liaison} mon ordinateur a pris feu.",
+        "Mon médecin est formel : j'ai {maladie}. {source}, c'est contagieux jusqu'à lundi.",
+        "Excusez-moi, j'étais coincé {lieu} avec {historique}."
       ]
     },
     {
@@ -36,7 +47,13 @@
         "Petit à petit, {sujet} {verbe} {complement}.",
         "Après {complement}, le beau temps.",
         "Tel est pris qui {verbe_passe:sg} {complement}.",
-        "{sujet} qui {verbe} {complement} {n'amasse|n'amassent} pas mousse."
+        "{sujet} qui {verbe} {complement} {n'amasse|n'amassent} pas mousse.",
+        "Qui {verbe:sg} {objet} finit {lieu}.",
+        "{historique} l'a toujours dit : mieux vaut {verbe_inf} {objet} que {verbe_inf} {complement}.",
+        "Loin des yeux, loin de {objet}.",
+        "Comme {dit|disent} {archetype} : « {stat} des problèmes viennent de {objet} ».",
+        "{metier} {averti|avertie|avertis|averties} en {vaut|valent} deux.",
+        "À {historique} qui {verbe:sg} {objet}, rien d'impossible."
       ]
     },
     {
@@ -48,7 +65,13 @@
         "{signe} : amour, travail, santé… tout dépend de {sujet}.",
         "{signe} : Vénus vous conseille de {verbe_inf} {complement} {circonstance}.",
         "{signe} : chiffre porte-bonheur 7, couleur du jour beige. Évitez {complement} {circonstance}.",
-        "{signe} : Mercure est rétrograde, donc {sujet} {verbe} {complement}. C'est normal."
+        "{signe} : Mercure est rétrograde, donc {sujet} {verbe} {complement}. C'est normal.",
+        "{signe} : {source}, vous risquez {maladie}. Évitez {objet}.",
+        "{signe} : {historique} veille sur vous, mais méfiez-vous de {objet}.",
+        "{signe} : votre chance est de {stat} aujourd'hui, surtout {lieu}.",
+        "{signe} : en amour, {archetype} {verbe_passe} votre cœur {lieu}. {liaison} vous avez {maladie}.",
+        "{signe} : au travail, une promotion vous attend si vous évitez {metier} {lieu}.",
+        "{signe} : {stat} de chances de croiser {historique} {lieu}. Prévoyez {objet}."
       ]
     },
     {
@@ -63,7 +86,13 @@
         "Il faut sauver {sujet}",
         "Quand {sujet} {rencontre|rencontrent} {complement}",
         "Les aventures extraordinaires de {sujet}",
-        "{sujet} {va|vont} à {ville}"
+        "{sujet} {va|vont} à {ville}",
+        "{historique} contre {archetype}",
+        "{objet} de la mort",
+        "{metier} {lieu}",
+        "{archetype} {attrape|attrapent} {maladie}",
+        "{stat} : la vengeance de {historique}",
+        "{historique} {lieu}"
       ]
     },
     {
@@ -75,7 +104,12 @@
         "Insolite près de {ville} : {sujet} {verbe_passe} {complement} {raison}.",
         "{ville} : {interpellé|interpellée|interpellés|interpellées} {circonstance}, {sujet} {affirme|affirment} avoir agi {raison}.",
         "{ville} : la gendarmerie recherche activement {sujet}, {vu|vue|vus|vues} pour la dernière fois {circonstance}.",
-        "Drame à {ville} : {sujet} {verbe_passe} {complement} en direct à la télé."
+        "Drame à {ville} : {sujet} {verbe_passe} {complement} en direct à la télé.",
+        "{lieu}, {archetype} {verbe_passe} {objet}. {liaison} {sujet} {verbe_passe} {complement}.",
+        "{ville} : {metier} {retrouvé|retrouvée|retrouvés|retrouvées} {lieu} avec {objet}, l'enquête piétine.",
+        "Insolite : {historique} {aperçu|aperçue|aperçus|aperçues} {lieu} avec {objet}.",
+        "{ville} : {stat} des habitants affirment avoir croisé {historique} {lieu}.",
+        "{ville} : {hospitalisé|hospitalisée|hospitalisés|hospitalisées} pour {maladie}, {metier} {accuse|accusent} {objet}."
       ]
     }
   ]
