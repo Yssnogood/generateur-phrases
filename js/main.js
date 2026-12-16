@@ -63,7 +63,7 @@ async function init() {
   revealCheckedMode();
   // Web fonts (display=swap) and rotations change the width of the options.
   document.fonts?.ready.then(revealCheckedMode);
-  window.addEventListener('resize', revealCheckedMode);
+  window.addEventListener('resize', onWidthChange(revealCheckedMode));
   renderAbsurdity();
   renderEdition();
   bindEvents();
@@ -397,6 +397,20 @@ function renderModeLabels() {
     if (mode) input.nextElementSibling.textContent = modeLabel(mode);
   }
   if (state.sentence) els.kicker.textContent = modeLabel(currentMode());
+}
+
+/**
+ * Calls fn when the window width changes only: on phones, the address bar
+ * showing or hiding fires "resize" with a new height, and the mode menu
+ * must not jump back while the user is swiping through it.
+ */
+function onWidthChange(fn) {
+  let width = window.innerWidth;
+  return () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    fn();
+  };
 }
 
 /**
