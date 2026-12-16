@@ -507,12 +507,24 @@ function onArchivesClose() {
 let pressStartedOnBackdrop = false;
 
 function onArchivesPointerDown(event) {
-  pressStartedOnBackdrop = event.target === els.archives;
+  pressStartedOnBackdrop = isOnBackdrop(event);
 }
 
 function onArchivesBackdropClick(event) {
-  if (event.target === els.archives && pressStartedOnBackdrop) els.archives.close();
+  if (pressStartedOnBackdrop && isOnBackdrop(event)) els.archives.close();
   pressStartedOnBackdrop = false;
+}
+
+/**
+ * A press on the backdrop targets the <dialog> itself, but so does a
+ * press on the panel's own scrollbar: only a point outside the panel's
+ * box counts as the backdrop.
+ */
+function isOnBackdrop(event) {
+  if (event.target !== els.archives) return false;
+  const box = els.archives.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right
+    || event.clientY < box.top || event.clientY > box.bottom;
 }
 
 function renderArchives() {

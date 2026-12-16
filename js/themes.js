@@ -103,12 +103,18 @@ function saveChoice(theme) {
 }
 
 /**
- * The head script trusts the saved fonts URL. If themes.json changed it
- * since (new deploy), store the new one for the next visit.
+ * The head script trusts the saved theme id and fonts URL. If a new deploy
+ * removed that theme (the page fell back to the default) or changed its
+ * fonts, save what is actually shown, so the head script loads the right
+ * files on the next visit. A first visit saves nothing, and a valid choice
+ * saved meanwhile by another tab is left alone.
  */
 function refreshSavedChoice() {
   const saved = loadData(STORAGE_KEY, null);
-  if (saved?.id === current.id && saved.fonts !== (current.fonts ?? '')) saveChoice(current);
+  if (!saved) return;
+  const unknown = !findTheme(saved.id);
+  const staleFonts = saved.id === current.id && saved.fonts !== (current.fonts ?? '');
+  if (unknown || staleFonts) saveChoice(current);
 }
 
 /** Next theme in themes.json order (used by the T shortcut). */
