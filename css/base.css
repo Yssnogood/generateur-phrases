@@ -72,6 +72,11 @@ button {
   display: none !important;
 }
 
+/* A theme with an empty label for an element hides that element. */
+.is-label-empty {
+  display: none !important;
+}
+
 /* ---------- Accessibility ---------- */
 
 :focus-visible {
@@ -299,7 +304,9 @@ button {
 }
 
 .archives-inner {
+  min-height: 100%;
   display: grid;
+  align-content: start;
   gap: 2rem;
   padding: 1.25rem 1.25rem 2.5rem;
 }
