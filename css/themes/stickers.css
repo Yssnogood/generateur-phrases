@@ -241,7 +241,6 @@
 
 /* Each piece is a label: an atomic box, so it can be tilted. */
 [data-theme="stickers"] .chunk-text {
-  --tilt: -1deg;
   --label: var(--grey);
   position: relative;
   display: inline-block;
@@ -253,15 +252,16 @@
   background: var(--label);
   box-shadow: var(--shadow-small);
   line-height: 1.15;
-  transform: rotate(var(--tilt));
+  transform: rotate(var(--tilt, 0deg));
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-/* Colors and tilts follow the slot, so a piece keeps its look. */
-[data-theme="stickers"] .chunk:is([data-slot="0"], [data-slot="4"]) .chunk-text { --label: var(--pink); --tilt: -1.5deg; }
-[data-theme="stickers"] .chunk:is([data-slot="1"], [data-slot="5"]) .chunk-text { --label: var(--cyan); --tilt: 1deg; }
-[data-theme="stickers"] .chunk:is([data-slot="2"], [data-slot="6"]) .chunk-text { --label: var(--green); --tilt: -0.75deg; }
-[data-theme="stickers"] .chunk:is([data-slot="3"], [data-slot="7"]) .chunk-text { --label: var(--grey); --tilt: 1.75deg; }
+/* Colors follow the slot. The tilt (--tilt, between -2deg and 2deg) is
+   drawn again with each new piece and kept while it is locked (main.js). */
+[data-theme="stickers"] .chunk:is([data-slot="0"], [data-slot="4"]) .chunk-text { --label: var(--pink); }
+[data-theme="stickers"] .chunk:is([data-slot="1"], [data-slot="5"]) .chunk-text { --label: var(--cyan); }
+[data-theme="stickers"] .chunk:is([data-slot="2"], [data-slot="6"]) .chunk-text { --label: var(--green); }
+[data-theme="stickers"] .chunk:is([data-slot="3"], [data-slot="7"]) .chunk-text { --label: var(--grey); }
 
 /* A piece and the text glued to it ("d’", a period, « and ») share a line
    (see wrapGlued): a flex row where only the label shrinks, wrapping
