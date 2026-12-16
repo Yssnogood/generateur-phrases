@@ -75,6 +75,9 @@ const GENERATED = {
   stat: fakeStat,
 };
 
+/** Names of the generated placeholders ({stat}): valid without a bank. */
+export const GENERATED_BANKS = Object.keys(GENERATED);
+
 /**
  * A fake statistic, French style: "42 %" or, 3 times out of 10, a
  * ridiculously precise "73,4 %". Between 2 and 98. The space before "%"
