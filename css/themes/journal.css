@@ -224,16 +224,35 @@
   text-decoration-color: var(--accent);
 }
 
-/* Locked piece: highlighted in red, like a marked-up proof. */
-[data-theme="journal"] .chunk[aria-pressed="true"] .chunk-text {
+/* Locked piece: highlighted in red, like a marked-up proof.
+   A plain background would fill the font's whole content area (about
+   1.33em), taller than the 1.04 leading: each highlighted line would hide
+   the bottom of the line above. The fill is a solid image sized to one
+   line instead, drawn per line thanks to box-decoration-break: clone.
+   The padding/margin pair widens it a little without moving any word. */
+[data-theme="journal"] .chunk-text {
   padding: 0 0.06em;
-  background: var(--accent);
+  margin: 0 -0.06em;
+  background: no-repeat 0 0.24em / 100% 1.04em;
+}
+
+[data-theme="journal"] .chunk.is-locked .chunk-text {
+  background-image: linear-gradient(var(--accent), var(--accent));
   color: var(--accent-ink);
   text-decoration-color: transparent;
 }
 
-[data-theme="journal"] .chunk:focus-visible {
-  outline-offset: 2px;
+/* Words outside the piece still draw above its highlight. */
+[data-theme="journal"] .sentence {
+  isolation: isolate;
+}
+
+[data-theme="journal"] .chunk.is-locked {
+  z-index: -1;
+}
+
+[data-theme="journal"] .chunk-toggle:focus-visible + .chunk-text {
+  outline-offset: 0.12em;
 }
 
 [data-theme="journal"] .help {

@@ -199,25 +199,44 @@ button {
   outline: none;
 }
 
-/* Each piece is a real <button>, reset to look like text. */
+/* A lockable piece (see createChunk in main.js): an inline span holding
+   a visually hidden real <button> and the visible text, which wraps like
+   ordinary text. Themes style .chunk-text and .chunk.is-locked. */
 .chunk {
-  display: inline;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  text-align: inherit;
-  text-transform: inherit;
-  color: inherit;
+  position: relative;
+  cursor: pointer;
 }
 
-/* Visual style of a piece goes on .chunk-text (inline, wraps line by line). */
+/* user-select: none keeps a manual copy of the sentence free of duplicates. */
+.chunk-toggle {
+  -webkit-user-select: none;
+  user-select: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .chunk-text {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* Keyboard focus on the hidden button outlines the visible text. */
+.chunk-toggle:focus-visible + .chunk-text {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+
+.nobreak {
+  white-space: nowrap;
 }
 
 .chunk .lock-icon {
@@ -229,7 +248,7 @@ button {
   stroke-width: 2.5;
 }
 
-.chunk[aria-pressed="true"] .lock-icon {
+.chunk.is-locked .lock-icon {
   display: inline-block;
 }
 
