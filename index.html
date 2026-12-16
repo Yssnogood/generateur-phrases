@@ -18,12 +18,17 @@
   -->
   <script>
     (function () {
+      // Default theme and its fonts for a first visit. Keep in sync with
+      // "default" in data/themes.json (no build step to share the value).
       var theme = 'journal';
-      var fonts = '';
+      var fonts = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@700;900&display=swap';
       try {
         var saved = JSON.parse(localStorage.getItem('phrases-absurdes:theme'));
-        if (saved && /^[a-z0-9-]+$/.test(saved.id)) theme = saved.id;
-        if (saved && /^https:\/\/fonts\.googleapis\.com\/css2\?[\w=:;@.,&+%-]+$/.test(saved.fonts)) fonts = saved.fonts;
+        if (saved && /^[a-z0-9-]+$/.test(saved.id)) {
+          theme = saved.id;
+          var valid = /^https:\/\/fonts\.googleapis\.com\/css2\?[\w=:;@.,&+%-]+$/.test(saved.fonts);
+          fonts = valid ? saved.fonts : '';
+        }
       } catch (e) { /* storage unavailable: default theme */ }
       document.documentElement.setAttribute('data-theme', theme);
       document.write('<link rel="stylesheet" href="css/themes/' + theme + '.css" data-theme-css="' + theme + '">');
