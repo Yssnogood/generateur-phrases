@@ -10,7 +10,7 @@ import {
   loadData, saveData, createItem, pushHistory,
   isFavorite, toggleFavorite, removeFavorite, sanitizeItems,
 } from './storage.js';
-import { initThemes, label } from './themes.js';
+import { initThemes, label, currentTheme, nextBackground } from './themes.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FEEDBACK_MS = 1500;
@@ -172,6 +172,7 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
+  nextBackground(); // themes with several background colors change it each time
   renderSentence();
   announce(currentText());
 
@@ -332,6 +333,7 @@ function onGlobalKeydown(event) {
 function onThemeChange() {
   renderEdition();
   renderArchives();
+  announce(`Thème : ${currentTheme().name}`);
 }
 
 /* ------------------------------------------------------------------ */
