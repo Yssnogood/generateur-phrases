@@ -13,7 +13,9 @@
   --muted: currentColor;
   --accent: currentColor;
   --accent-ink: var(--page-bg);
-  --focus: currentColor;
+  /* Focus rings are drawn outside the control, on the page background:
+     the ink color keeps them visible even on an inverted (pressed) button. */
+  --focus: var(--ink);
   --panel-bg: var(--page-bg);
   --panel-width: 30rem;
   --backdrop: rgb(0 0 0 / 0.35);
@@ -232,7 +234,16 @@
   gap: 0 1rem;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+}
+
+/* On its own line (see the 85rem query above) the menu wraps instead:
+   every mode stays visible. */
+@media (max-width: 85rem) {
+  [data-theme="minimal"] .mode-list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 [data-theme="minimal"] .mode-option span {
