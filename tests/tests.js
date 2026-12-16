@@ -2,12 +2,13 @@
  * tests.js — tiny in-browser test runner, no dependencies.
  * Checks the grammar engine, the generator and the integrity of the data.
  */
-import { realize, chunksToText, startsWithVowelSound } from '../js/grammar.js';
+import { realize, chunksToText, startsWithVowelSound, SUBJECT_BANKS, entryText } from '../js/grammar.js';
 import {
   parseTemplate, generateSentence, generateDailySentence, pickEntry,
-  absurdityOf, mulberry32, slotsOf, dateKey,
+  absurdityOf, mulberry32, slotsOf, dateKey, fakeStat, GENERATED_BANKS,
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
+import { findTextIssue, sentenceText, runStressCheck } from './check.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -72,28 +73,6 @@ function render(template, picks) {
   return chunksToText(realize(parseTemplate(template), picks));
 }
 
-function sentenceText(sentence) {
-  return chunksToText(realize(sentence.parts, sentence.picks));
-}
-
-const ELIDABLE = new Set(['le', 'la', 'de', 'que']);
-
-/** Returns a description of the first typographic/grammar problem, or null. */
-function findTextIssue(text) {
-  const plain = text.replaceAll(NBSP, ' ').replaceAll(NNBSP, ' ');
-  if (/[{}[\]']/.test(text)) return 'leftover placeholder or straight apostrophe';
-  if (/ {2}| [,.]/.test(plain)) return 'bad spacing';
-  if (!/^\p{Lu}/u.test(text)) return 'no capital letter';
-  if (/(^|[^\p{L}])(de|à) les?(?![\p{L}])/iu.test(plain)) return 'missed contraction';
-  const tokens = plain.split(' ');
-  for (let i = 0; i < tokens.length - 1; i++) {
-    if (ELIDABLE.has(tokens[i].toLowerCase()) && startsWithVowelSound(tokens[i + 1])) {
-      return `missed elision "${tokens[i]} ${tokens[i + 1]}"`;
-    }
-  }
-  return null;
-}
-
 async function fetchJSON(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
@@ -126,7 +105,7 @@ function grammarTests(words) {
     ['que + infinitive → qu’avaler', 'Mieux vaut {verbe_inf} {complement} que {verbe_inf} {complement}.',
       { 0: verb('manger'), 1: subject('le hamster'), 2: verb('avaler'), 3: subject('les huîtres') },
       'Mieux vaut manger le hamster qu’avaler les huîtres.'],
-    ['4-way variant agrees with a following subject', '{lieu} : {vu|vue|vus|vues} hier, {sujet} {a|ont} ri.',
+    ['4-way variant agrees with a following subject', '{ville} : {vu|vue|vus|vues} hier, {sujet} {a|ont} ri.',
       { 0: 'Vesoul', 1: subject('les huîtres', 'f', 'pl') },
       `Vesoul${NBSP}: vues hier, les huîtres ont ri.`],
     ['de des → de', '{sujet} {verbe} {complement}.',
@@ -184,7 +163,10 @@ function generatorTests(words, modes) {
 
   test('generator: the text checker catches known mistakes', () => {
     const wrong = ['Il rêve de un pigeon.', 'Il parle à le maire.', 'Le portrait de hippopotame.',
-      'pas de majuscule.', 'Un  espace.', 'Une {fuite}.'];
+      'pas de majuscule.', 'Un  espace.', 'Une {fuite}.', 'Il rêve de des chaussettes.',
+      'Il pense à les impôts.', 'On verra si il pleut.', 'Je ne aime pas ça.', "L'apostrophe.",
+      'Un [inconnu].', 'Une virgule , mal placée.',
+      `Bref${NBSP}, il dort.`, `Il rêve «${NBSP}de${NBSP}un pigeon${NBSP}».`];
     for (const text of wrong) assert(findTextIssue(text), `not caught: ${text}`);
     assertEqual(findTextIssue('Le portrait du homard.'), null, 'false positive');
   });
@@ -258,7 +240,62 @@ function dataTests(words, modes, themes, page) {
       assert(v.inf && v.sg && v.pl && v.passe, `verb "${v.inf}"`);
     }
     for (const entries of Object.values(words)) {
-      for (const e of entries) assert([1, 2, 3].includes(e.absurdite), `absurdite of ${JSON.stringify(e)}`);
+      // A plain string, or an object without "absurdite", is level 1 (see the README).
+      for (const e of entries) {
+        if (typeof e === 'string' || !('absurdite' in e)) continue;
+        assert([1, 2, 3].includes(e.absurdite), `absurdite of ${JSON.stringify(e)}`);
+      }
+    }
+  });
+
+  const NEW_BANKS = ['archetype', 'historique', 'maladie', 'lieu', 'source', 'objet', 'metier', 'liaison'];
+
+  test('data: the new banks exist with at least 35 entries', () => {
+    for (const bank of NEW_BANKS) assert(words[bank]?.length >= 35, `${bank}: ${words[bank]?.length ?? 0} entries`);
+  });
+
+  test('data: subjects and objects carry gender and number', () => {
+    for (const bank of [...SUBJECT_BANKS, 'objet', 'maladie']) {
+      for (const e of words[bank] ?? []) {
+        assert(['m', 'f'].includes(e.genre) && ['sg', 'pl'].includes(e.nombre), `${bank}: "${e.text}"`);
+      }
+    }
+    for (const e of words.historique) assertEqual(e.nombre, 'sg', `historique "${e.text}"`);
+  });
+
+  test('data: every bank has realistic entries, and plural subjects exist for {sujet:pl}', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      assert(entries.some((e) => absurdityOf(e) === 1), `${bank}: no entry at level 1`);
+    }
+    const plural = [...SUBJECT_BANKS].flatMap((bank) => words[bank] ?? []).filter((e) => e.nombre === 'pl');
+    assert(plural.length >= 25, `${plural.length} plural subjects`);
+    // "{stat} de {sujet:pl}" must contract: "48 % des voisins", never "de deux pingouins".
+    for (const e of plural) assert(/^les /i.test(e.text), `plural subject "${e.text}"`);
+  });
+
+  test('data: places come with their preposition, transitions end with , or :', () => {
+    // Simple banks may hold plain strings (see the README): read them with entryText.
+    for (const text of words.lieu.map(entryText)) assert(/^(à|au|aux|en|dans|sur|sous|près|chez|devant|derrière|par) /.test(text), `lieu "${text}"`);
+    for (const text of words.liaison.map(entryText)) assert(/[,:]$/.test(text), `liaison "${text}"`);
+  });
+
+  test('data: banks mixed into one placeholder share no entry', () => {
+    for (const group of [[...SUBJECT_BANKS], ['complement', 'objet']]) {
+      const texts = group.flatMap((bank) => (words[bank] ?? []).map((e) => entryText(e).toLowerCase()));
+      const dupes = texts.filter((text, i) => texts.indexOf(text) !== i);
+      assertEqual(dupes.join(', '), '', `duplicates across ${group.join(', ')}`);
+    }
+  });
+
+  test('data: entry texts are clean and unique within their bank', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      const texts = entries.map((e) => e.inf ?? entryText(e));
+      for (const [i, text] of texts.entries()) {
+        // Empty: an object without "text" (or "inf"), e.g. a typo in the key.
+        assert(text !== '', `${bank}: entry without text ${JSON.stringify(entries[i])}`);
+        assert(text === text.trim() && !/ {2}|[.]$/.test(text), `${bank}: "${text}"`);
+      }
+      assertEqual(new Set(texts).size, texts.length, `${bank}: duplicate`);
     }
   });
 
@@ -266,7 +303,7 @@ function dataTests(words, modes, themes, page) {
     for (const mode of modes) {
       for (const template of mode.templates) {
         for (const slot of slotsOf(parseTemplate(template))) {
-          assert(words[slot.bank], `${mode.id}: unknown bank "${slot.bank}" in "${template}"`);
+          assert(words[slot.bank] || GENERATED_BANKS.includes(slot.bank), `${mode.id}: unknown bank "${slot.bank}" in "${template}"`);
         }
       }
     }
@@ -290,6 +327,26 @@ function dataTests(words, modes, themes, page) {
     }
   });
 
+  test('data: per-theme mode names point to existing modes', () => {
+    const ids = new Set(modes.map((mode) => mode.id));
+    for (const theme of themes.themes) {
+      for (const [id, name] of Object.entries(theme.labels.mode ?? {})) {
+        assert(ids.has(id), `${theme.id}: label for unknown mode "${id}"`);
+        assert(typeof name === 'string' && name.trim() !== '', `${theme.id}: empty name for mode "${id}"`);
+      }
+    }
+  });
+
+  test('data: the scientific study mode has its templates and theme names', () => {
+    const etude = modes.find((mode) => mode.id === 'etude');
+    assert(etude, 'mode "etude" is missing');
+    assert(etude.templates.length >= 10, `only ${etude.templates.length} templates`);
+    const expected = { journal: 'Sciences', stickers: 'Étude sérieuse', minimal: 'étude scientifique' };
+    for (const theme of themes.themes) {
+      if (theme.id in expected) assertEqual(theme.labels.mode?.etude, expected[theme.id], `${theme.id}: mode name`);
+    }
+  });
+
   test('data: theme animations and backgrounds are valid', () => {
     for (const theme of themes.themes) {
       if ('animation' in theme) {
@@ -299,6 +356,112 @@ function dataTests(words, modes, themes, page) {
         assert(Number.isInteger(theme.backgrounds) && theme.backgrounds >= 2, `${theme.id}: backgrounds`);
       }
     }
+  });
+}
+
+function engineTests(words) {
+  const verb = (inf) => words.verbe.find((v) => v.inf === inf);
+  const generate = (template, banks, rng = Math.random, level = 3) =>
+    generateSentence({ words: { verbe: words.verbe, ...banks }, mode: { id: 't', templates: [template] }, level, rng });
+
+  test('engine: {stat} is a French percentage between 2 and 98', () => {
+    const rng = mulberry32(7);
+    let precise = 0;
+    for (let i = 0; i < 2000; i++) {
+      const { text } = fakeStat(rng);
+      const match = /^(\d{1,2})(?:,([1-9]))? %$/.exec(text);
+      assert(match, `bad format "${text}"`);
+      const value = Number(match[1]) + (match[2] ? Number(match[2]) / 10 : 0);
+      assert(value >= 2 && value <= 98, `out of range: ${text}`);
+      if (match[2]) precise++;
+    }
+    assert(precise > 400 && precise < 800, `${precise} precise values out of 2000`);
+  });
+
+  test('engine: {stat} renders with a no-break space and keeps the next word lowercase', () => {
+    assertEqual(render('{stat} de {sujet:pl} {verbe}.', { 0: { text: '73,4 %' }, 1: subject('les voisins', 'm', 'pl'), 2: verb('manger') }),
+      `73,4${NBSP}% des voisins mangent.`);
+    assertEqual(render('Selon un sondage, {stat} de {sujet} rit.', { 0: { text: '42 %' }, 1: subject('la population', 'f') }),
+      `Selon un sondage, 42${NBSP}% de la population rit.`);
+  });
+
+  test('engine: {stat} is a lockable slot, the same for a given seed', () => {
+    const a = generate('{stat} de rien.', {}, mulberry32(3));
+    const b = generate('{stat} de rien.', {}, mulberry32(3));
+    assertEqual(sentenceText(a), sentenceText(b), 'seeded');
+    const again = generateSentence({ words, mode: { id: 't', templates: ['{stat} de rien.'] }, previous: a, locked: new Set([0]) });
+    assert(again.picks[0] === a.picks[0], 'a locked stat changed');
+  });
+
+  test('engine: archetypes, historical figures and jobs are subjects', () => {
+    const banks = {
+      historique: [{ text: 'Napoléon', genre: 'm', nombre: 'sg' }],
+      archetype: [{ text: 'les influenceurs crypto', genre: 'm', nombre: 'pl' }],
+      metier: [{ text: 'une sommelière de soupe', genre: 'f', nombre: 'sg' }],
+    };
+    assertEqual(sentenceText(generate('{historique} {verbe_passe} hier.', banks)).split(' ')[1], 'a', 'historique singular');
+    assertEqual(sentenceText(generate('{archetype} {a|ont} ri.', banks)), 'Les influenceurs crypto ont ri.');
+    assertEqual(sentenceText(generate('{vu|vue|vus|vues} hier, {metier} dort.', banks)), 'Vue hier, une sommelière de soupe dort.');
+  });
+
+  test('engine: {bank:pl} and {bank:sg} draw entries of that number only', () => {
+    const banks = { sujet: [subject('le chat'), subject('les chats', 'm', 'pl'), subject('la poule', 'f')] };
+    for (let i = 0; i < 100; i++) {
+      assertEqual(generate('{sujet:pl}', banks).picks[0].nombre, 'pl', ':pl');
+      assertEqual(generate('{sujet:sg}', banks).picks[0].nombre, 'sg', ':sg');
+    }
+    // A verb keeps the forced number ({verbe:sg}), it has no "nombre" tag.
+    assert(generate('Qui {verbe:sg}', banks).picks[0].inf, 'verb with :sg');
+  });
+
+  test('engine: {sujet} mixes in the new subject banks, half the time the original', () => {
+    const banks = {
+      sujet: [subject('le chat')],
+      archetype: [subject('un influenceur crypto')],
+      historique: [subject('Napoléon')],
+      metier: [subject('un sommelier de soupe')],
+      complement: [subject('le maire')],
+      objet: [subject('un rond-point')],
+    };
+    const rng = mulberry32(11);
+    const counts = {};
+    let objects = 0;
+    for (let i = 0; i < 3000; i++) {
+      const sentence = generate('{sujet} voit {complement}.', banks, rng);
+      counts[sentence.picks[0].text] = (counts[sentence.picks[0].text] ?? 0) + 1;
+      if (sentence.picks[1].text === 'un rond-point') objects++;
+    }
+    assert(counts['le chat'] > 1300 && counts['le chat'] < 1700, `original subjects: ${counts['le chat']} / 3000`);
+    for (const text of ['un influenceur crypto', 'Napoléon', 'un sommelier de soupe']) {
+      assert(counts[text] > 300, `${text}: ${counts[text]}`);
+    }
+    assert(objects > 800 && objects < 1200, `objects as complements: ${objects} / 3000`);
+  });
+
+  test('engine: a missing bank of a mix is ignored', () => {
+    const banks = { sujet: [subject('le chat')], complement: [subject('le maire')] };
+    for (let i = 0; i < 50; i++) assertEqual(sentenceText(generate('{sujet} voit {complement}.', banks)), 'Le chat voit le maire.');
+  });
+
+  test('engine: a mix leaves out banks with nothing at the level', () => {
+    const banks = { sujet: [{ ...subject('le chat'), absurdite: 1 }], historique: [{ ...subject('Napoléon'), absurdite: 3 }] };
+    for (let i = 0; i < 100; i++) assertEqual(generate('{sujet}', banks, Math.random, 1).picks[0].text, 'le chat', 'level 1');
+    const seen = new Set();
+    for (let i = 0; i < 100; i++) seen.add(generate('{sujet}', banks, Math.random, 3).picks[0].text);
+    assert(seen.has('Napoléon'), 'level 3 should still use it');
+  });
+
+  test('engine: {sujet:pl} never draws from a bank without plurals', () => {
+    const banks = { sujet: [subject('les chats', 'm', 'pl')], historique: [subject('Napoléon')] };
+    for (let i = 0; i < 100; i++) assertEqual(generate('{sujet:pl}', banks).picks[0].text, 'les chats');
+  });
+}
+
+function stressTests(words, modes) {
+  test('stress: 200 sentences per mode and level read as clean French', () => {
+    const report = runStressCheck(words, modes, { count: 200 });
+    const failures = report.flatMap(({ mode, problems }) => problems.map((p) => `[${mode}] ${p.issue}: ${p.text}`));
+    assert(failures.length === 0, `${failures.length} problems (details: tests/check.html)\n${failures.slice(0, 5).join('\n')}`);
   });
 }
 
@@ -356,6 +519,8 @@ async function run() {
     suite('generator', () => generatorTests(data.words, data.modes));
     suite('data', () => dataTests(data.words, data.modes, data.themes, data.page));
     suite('animations', () => animationTests(data.words));
+    suite('engine', () => engineTests(data.words));
+    suite('stress', () => stressTests(data.words, data.modes));
   }
   report();
 }

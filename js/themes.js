@@ -11,6 +11,10 @@
  *   data-label-aria="fermer"    → aria-label
  * An empty label hides its element (class .is-label-empty).
  *
+ * Mode names come from data/modes.json; a theme can rename a mode with
+ * labels.mode.<mode id> (see modeLabel). Only the current theme is
+ * looked up, so a theme without that key shows the name from modes.json.
+ *
  * Optional theme fields: "backgrounds" (number of background colors,
  * exposed as data-bg="0…n-1" on <html> and changed on each generation)
  * and "animation" (name of a JS generation effect).
@@ -231,6 +235,11 @@ export function findTheme(id) {
  */
 export function label(key) {
   return lookup(current?.labels, key) ?? lookup(defaultTheme?.labels, key) ?? fallbackLabels[key] ?? '';
+}
+
+/** Name of a mode in the current theme: labels.mode.<id>, else modes.json. */
+export function modeLabel(mode) {
+  return lookup(current?.labels, `mode.${mode.id}`) ?? mode.label;
 }
 
 function lookup(labels, key) {

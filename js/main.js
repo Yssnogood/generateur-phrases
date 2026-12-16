@@ -10,7 +10,7 @@ import {
   loadData, saveData, createItem, pushHistory,
   isFavorite, toggleFavorite, removeFavorite, sanitizeItems,
 } from './storage.js';
-import { initThemes, label, currentTheme, nextBackground } from './themes.js';
+import { initThemes, label, modeLabel, currentTheme, nextBackground } from './themes.js';
 import { animateSentence, randomTilt, buildWordPool } from './animations.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -60,6 +60,10 @@ async function init() {
 
   restoreSavedState();
   renderModes();
+  revealCheckedMode();
+  // Web fonts (display=swap) and rotations change the width of the options.
+  document.fonts?.ready.then(revealCheckedMode);
+  window.addEventListener('resize', onWidthChange(revealCheckedMode));
   renderAbsurdity();
   renderEdition();
   bindEvents();
@@ -209,7 +213,7 @@ function renderSentence() {
   }
   els.sentence.replaceChildren(fragment);
   els.sentence.classList.remove('is-error');
-  els.kicker.textContent = currentMode().label;
+  els.kicker.textContent = modeLabel(currentMode());
   els.unlockAll.hidden = state.locked.size === 0;
   setPressed(els.favorite, isFavorite(state.favorites, currentText()));
 }
@@ -378,12 +382,48 @@ function renderModes() {
     input.checked = mode.id === state.modeId;
 
     const text = document.createElement('span');
-    text.textContent = mode.label;
+    text.textContent = modeLabel(mode);
 
     option.append(input, text);
     return option;
   });
   els.modeList.replaceChildren(...options);
+}
+
+/** Renames the modes in place (keeps focus and checked state). */
+function renderModeLabels() {
+  for (const input of els.modeList.querySelectorAll('input[name="mode"]')) {
+    const mode = state.modes.find((item) => item.id === input.value);
+    if (mode) input.nextElementSibling.textContent = modeLabel(mode);
+  }
+  if (state.sentence) els.kicker.textContent = modeLabel(currentMode());
+}
+
+/**
+ * Calls fn when the window width changes only: on phones, the address bar
+ * showing or hiding fires "resize" with a new height, and the mode menu
+ * must not jump back while the user is swiping through it.
+ */
+function onWidthChange(fn) {
+  let width = window.innerWidth;
+  return () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    fn();
+  };
+}
+
+/**
+ * Menus that scroll sideways (journal and stickers on phones) open on the
+ * chosen mode, even when it is the last one. Only the menu scrolls.
+ */
+function revealCheckedMode() {
+  const option = els.modeList.querySelector('input:checked')?.closest('.mode-option');
+  if (!option) return;
+  const list = els.modeList.getBoundingClientRect();
+  const box = option.getBoundingClientRect();
+  if (box.left < list.left) els.modeList.scrollLeft -= list.left - box.left;
+  else if (box.right > list.right) els.modeList.scrollLeft += box.right - list.right;
 }
 
 function onModeChange(event) {
@@ -422,6 +462,9 @@ function onGlobalKeydown(event) {
 
 /** Labels built in JS (lists, edition number) must follow the theme. */
 function onThemeChange() {
+  renderModeLabels();
+  revealCheckedMode();
+  document.fonts?.ready.then(revealCheckedMode);
   renderEdition();
   renderArchives();
   announce(`Thème : ${currentTheme().name}`);
