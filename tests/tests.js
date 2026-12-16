@@ -368,6 +368,14 @@ function engineTests(words) {
     for (let i = 0; i < 50; i++) assertEqual(sentenceText(generate('{sujet} voit {complement}.', banks)), 'Le chat voit le maire.');
   });
 
+  test('engine: a mix leaves out banks with nothing at the level', () => {
+    const banks = { sujet: [{ ...subject('le chat'), absurdite: 1 }], historique: [{ ...subject('Napoléon'), absurdite: 3 }] };
+    for (let i = 0; i < 100; i++) assertEqual(generate('{sujet}', banks, Math.random, 1).picks[0].text, 'le chat', 'level 1');
+    const seen = new Set();
+    for (let i = 0; i < 100; i++) seen.add(generate('{sujet}', banks, Math.random, 3).picks[0].text);
+    assert(seen.has('Napoléon'), 'level 3 should still use it');
+  });
+
   test('engine: {sujet:pl} never draws from a bank without plurals', () => {
     const banks = { sujet: [subject('les chats', 'm', 'pl')], historique: [subject('Napoléon')] };
     for (let i = 0; i < 100; i++) assertEqual(generate('{sujet:pl}', banks).picks[0].text, 'les chats');

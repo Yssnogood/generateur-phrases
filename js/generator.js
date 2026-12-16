@@ -102,10 +102,14 @@ function filterByNumber(entries, number) {
 function pickForSlot(words, slot, level, rng, used) {
   if (GENERATED[slot.bank]) return GENERATED[slot.bank](rng);
   const number = slot.mod === 'sg' || slot.mod === 'pl' ? slot.mod : null;
-  const candidates = (BANK_MIXES[slot.bank] ?? [[slot.bank, 1]])
+  const banks = (BANK_MIXES[slot.bank] ?? [[slot.bank, 1]])
     .map(([bank, weight]) => [filterByNumber(words[bank], number), weight])
     .filter(([entries]) => entries?.length);
-  if (candidates.length === 0) return null;
+  if (banks.length === 0) return null;
+  // In a mix, a bank with nothing at or below the level would bring
+  // nonsense into a realistic sentence: leave it out when another can serve.
+  const fitting = banks.filter(([entries]) => entries.some((entry) => absurdityOf(entry) <= level));
+  const candidates = fitting.length ? fitting : banks;
   const [entries] = candidates.length === 1
     ? candidates[0]
     : candidates[weightedIndex(candidates.map(([, weight]) => weight), rng)];
