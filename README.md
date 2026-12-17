@@ -188,6 +188,14 @@ Tips:
   `passe` ("a mangé" → "ont mangé"). For anything irregular, add `"passe_pl"`.
 - `genre` (`m`/`f`) and `nombre` (`sg`/`pl`) are needed on subjects, since
   verbs and variants agree with them.
+- **An entry that depends on who acts uses variants**, the same syntax as in
+  templates: `"pour faire plaisir à {sa|leur} mère"`,
+  `"déclarer {sa|leur} flamme à"`, `"{seul|seule|seuls|seules} dans le noir"`.
+  They agree with the subject of the sentence (a subject entry agrees with
+  itself), in every bank and every verb form, before elision and contractions.
+  Never write a bare `son`, `sa` or `ses` in a reason or a verb: the tests page
+  checks it, since "les voisins … pour venger l'honneur de sa famille" would
+  read wrong.
 - Plural subjects start with "les" ("les huîtres du réveillon"), so that
   "{stat} de {sujet:pl}" reads "48 % des huîtres…". The tests page checks it.
 - A new bank is just a new key, e.g. `"animal": [...]`, then use `{animal}` in a
@@ -250,7 +258,8 @@ Agreement uses the closest subject before the placeholder (`{sujet}`,
 `{archetype}`, `{historique}` or `{metier}`), or the first one after it when
 there is none before ("Interpellée ce matin, une mouette…"). Put a variant
 before or right after its subject: a variant placed after an object still
-agrees with the subject.
+agrees with the subject. Variants written inside bank entries follow the same
+rule (see [Adding words](#adding-words)).
 
 ## Adding a theme
 
