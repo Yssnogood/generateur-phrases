@@ -294,6 +294,41 @@ function dataTests(words, modes, themes, page) {
     for (const e of plural) assert(/^les /i.test(e.text), `plural subject "${e.text}"`);
   });
 
+  test('data: variants inside entries are well formed', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      for (const entry of entries) {
+        const values = typeof entry === 'string' ? [entry] : Object.values(entry).filter((v) => typeof v === 'string');
+        for (const value of values) {
+          for (const [, inner] of value.matchAll(/\{([^{}]*)\}/g)) {
+            const options = inner.split('|');
+            assert([2, 4].includes(options.length) && options.every((o) => o.trim() !== ''),
+              `${bank}: variant {${inner}} in "${value}"`);
+          }
+          assert(!/[{}]/.test(value.replace(/\{[^{}]*\}/g, '')), `${bank}: stray brace in "${value}"`);
+        }
+      }
+    }
+  });
+
+  test('data: reasons and verbs agree with the subject (no bare son, sa, ses)', () => {
+    const plain = (text) => text.replace(/\{[^{}]*\}/g, '');
+    const verbForms = words.verbe.flatMap((v) => [v.inf, v.sg, v.pl, v.passe, v.passe_pl].filter(Boolean));
+    for (const text of [...words.raison.map(entryText), ...verbForms]) {
+      assert(!/(^|\s)(son|sa|ses)\s/i.test(plain(text)), `"${text}": write {sa|leur}`);
+    }
+    const declare = words.verbe.find((v) => v.inf.startsWith('déclarer'));
+    assertEqual(render('{sujet} {verbe_passe} {complement}.', { 0: subject('les voisins', 'm', 'pl'), 1: declare, 2: subject('la Lune', 'f') }),
+      'Les voisins ont déclaré leur flamme à la Lune.', 'plural verb with a possessive');
+    // Rendered with a real subject: the possessive follows its number.
+    const sentence = (who, reason) => render('{sujet} dort {raison}', { 0: who, 1: reason });
+    for (const reason of words.raison) {
+      const singular = sentence(subject('le chat'), reason);
+      const plural = sentence(subject('les chats', 'm', 'pl'), reason);
+      assert(!/\bleurs?\b/.test(singular) || /\bleurs?\b/.test(entryText(reason).replace(/\{[^{}]*\}/g, '')), `singular: ${singular}`);
+      assert(!/(^|\s)(son|sa|ses)\s/.test(plural), `plural: ${plural}`);
+    }
+  });
+
   test('data: places come with their preposition, transitions end with , or :', () => {
     // Simple banks may hold plain strings (see the README): read them with entryText.
     for (const text of words.lieu.map(entryText)) assert(/^(à|au|aux|en|dans|sur|sous|près|chez|devant|derrière|par) /.test(text), `lieu "${text}"`);
