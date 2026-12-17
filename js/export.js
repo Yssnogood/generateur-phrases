@@ -15,7 +15,7 @@ export const IMAGE_FORMATS = {
   square: { width: 1080, height: 1080 },   // 1:1
 };
 
-const FONT_TIMEOUT_MS = 2000;
+const FONT_TIMEOUT_MS = 5000; // the user clicked and waits for an image
 
 /* ------------------------------------------------------------------ */
 /* Text layout (pure)                                                  */
@@ -90,6 +90,7 @@ export function readThemeStyle(root = document.documentElement) {
   };
   const ink = read('--ink', '#111111');
   return {
+    read, // any other variable, e.g. read('--pink', '#ff8fb1')
     pageBg: read('--page-bg', '#ffffff'),
     ink,
     muted: read('--muted', ink),
@@ -120,6 +121,10 @@ const STYLES = {
       `500 26px ${style.fontLabel}`, `400 22px ${style.fontLabel}`,
     ],
     paint: paintJournal,
+  },
+  stickers: {
+    fonts: (style) => [`800 80px ${style.fontTitle}`, `700 30px ${style.fontText}`],
+    paint: paintStickers,
   },
 };
 
@@ -234,9 +239,217 @@ function paintJournal(ctx, scene) {
   }
 }
 
+/**
+ * Groups the sentence into items that stay on one line together: a piece
+ * of the sentence (a label) and the fixed text glued to it without a plain
+ * space ("qu’", a period, « »). Fixed words are items of their own.
+ * Same rule as the page (main.js, groupGluedNodes).
+ * @returns {Array<Array<{label: boolean, text: string, slot?: number, sep: string}>>}
+ */
+export function stickerGroups(chunks) {
+  const groups = [];
+  const add = (sep, item) => {
+    if (groups.length > 0 && !sep.includes(' ')) groups.at(-1).push({ ...item, sep });
+    else groups.push([{ ...item, sep: '' }]);
+  };
+  for (const chunk of chunks) {
+    if (chunk.slot === null) {
+      chunk.text.split(' ').forEach((word, i) => {
+        if (word) add(i === 0 ? chunk.sep : ' ', { label: false, text: word });
+      });
+    } else {
+      add(chunk.sep, { label: true, text: chunk.text, slot: chunk.slot });
+    }
+  }
+  return groups;
+}
+
+/**
+ * Places the groups in rows at font size `size`: label boxes (with their
+ * padding and border) and plain words; a label too long for the line wraps
+ * inside its box. measure(text) must use the size given.
+ * @returns {{ rows: Array<{ height: number, items: Array }>, height: number }}
+ */
+export function layoutStickers(groups, { maxWidth, size, measure }) {
+  const border = Math.max(3, size * 0.055);
+  const padX = size * 0.3;
+  const lineHeight = size * 1.15;
+  const margin = size * 0.04; // around each label
+  const space = measure(' ') + 2 * margin;
+  const rowGap = size * 0.32;
+
+  const boxes = groups.map((group) => {
+    const fixedWidth = group.reduce((sum, item) =>
+      sum + measure(item.sep) + (item.label ? 2 * (padX + border + margin) : measure(item.text)), 0);
+    let x = 0;
+    let lastLines = 1; // words after a wrapped label sit on its last line
+    const items = group.map((item) => {
+      x += measure(item.sep);
+      if (!item.label) {
+        const placed = { ...item, x, width: measure(item.text), height: lineHeight, lineOffset: (lastLines - 1) * lineHeight };
+        x += placed.width;
+        return placed;
+      }
+      const lines = wrapWords(item.text, Math.max(size, maxWidth - fixedWidth), measure);
+      const textWidth = Math.max(...lines.map(measure));
+      const placed = {
+        ...item, lines, x: x + margin, border, padX, lineHeight,
+        width: textWidth + 2 * (padX + border),
+        height: lines.length * lineHeight + size * 0.06 + 2 * border,
+      };
+      x += placed.width + 2 * margin;
+      lastLines = lines.length;
+      return placed;
+    });
+    return { items, width: x, height: Math.max(...items.map((item) => item.height)) };
+  });
+
+  const rows = [];
+  let row = null;
+  for (const box of boxes) {
+    if (row && row.width + space + box.width <= maxWidth) {
+      box.items.forEach((item) => { item.x += row.width + space; });
+      row.items.push(...box.items);
+      row.width += space + box.width;
+      row.height = Math.max(row.height, box.height);
+    } else {
+      row = { items: [...box.items], width: box.width, height: box.height };
+      rows.push(row);
+    }
+  }
+  const height = rows.reduce((sum, r) => sum + r.height, 0) + rowGap * Math.max(0, rows.length - 1);
+  return { rows, height, rowGap, width: Math.max(0, ...rows.map((r) => r.width)) };
+}
+
+/**
+ * Yellow page, a white card with a hard shadow, the mode as a black tag on
+ * its top edge, and every piece of the sentence as a colored, tilted label
+ * (same colors and tilts as on screen).
+ */
+function paintStickers(ctx, scene) {
+  const { width, height, style } = scene;
+  const ink = style.ink;
+  const palette = [
+    style.read('--pink', '#ff8fb1'), style.read('--cyan', '#7ad7f0'),
+    style.read('--green', '#b8f35a'), style.read('--grey', '#f1f1f1'),
+  ];
+  const card = style.read('--card', '#ffffff');
+  fillBackground(ctx, scene, style.pageBg);
+
+  // The card.
+  const margin = 64;
+  const shadow = 14;
+  const cardBox = { x: margin, y: margin + 24, w: width - 2 * margin - shadow, h: height - 2 * margin - 24 - shadow };
+  roundedBox(ctx, cardBox.x + shadow, cardBox.y + shadow, cardBox.w, cardBox.h, 28, ink);
+  roundedBox(ctx, cardBox.x, cardBox.y, cardBox.w, cardBox.h, 28, card, { stroke: ink, lineWidth: 5 });
+
+  // The mode tag, over the card's top edge.
+  ctx.font = `700 30px ${style.fontText}`;
+  const tagWidth = ctx.measureText(scene.kicker).width + 44;
+  tilted(ctx, cardBox.x + 40 + tagWidth / 2, cardBox.y, -2, () => {
+    roundedBox(ctx, -tagWidth / 2, -28, tagWidth, 56, 8, ink);
+    ctx.fillStyle = style.read('--accent-ink', '#ffde59');
+    ctx.textBaseline = 'middle';
+    ctx.fillText(scene.kicker, -tagWidth / 2 + 22, 2);
+    ctx.textBaseline = 'alphabetic';
+  });
+
+  // The labels, as large as they fit, centered vertically in the card.
+  const inner = { x: cardBox.x + 56, y: cardBox.y + 72, w: cardBox.w - 112, h: cardBox.h - 72 - 56 };
+  const groups = stickerGroups(scene.chunks);
+  const font = (s) => `800 ${s}px ${style.fontTitle}`;
+  const layoutAt = (s) => {
+    ctx.font = font(s);
+    return layoutStickers(groups, { maxWidth: inner.w, size: s, measure: (t) => ctx.measureText(t).width });
+  };
+  const size = pickStickerSize(layoutAt, inner, scene.format === 'square' ? 92 : 104);
+  const layout = layoutAt(size);
+  let y = inner.y + Math.max(0, (inner.h - layout.height) / 2);
+  for (const row of layout.rows) {
+    for (const item of row.items) {
+      const x = inner.x + item.x;
+      if (!item.label) {
+        ctx.fillStyle = ink;
+        ctx.fillText(item.text, x, y + item.lineOffset + item.height * 0.5 + size * 0.36);
+        continue;
+      }
+      const color = item.slot <= 7 ? palette[item.slot % 4] : palette[3];
+      const tilt = scene.tilts?.get(item.slot) ?? 0;
+      drawLabel(ctx, item, { x, y, size, color, ink, tilt, font: font(size) });
+    }
+    y += row.height + layout.rowGap;
+  }
+}
+
+/**
+ * Large text first, labels in one piece if it costs little: the largest
+ * size at which no label takes more than three lines, unless every label
+ * fits on one line at 80% of that size or more; otherwise the largest
+ * size that fits at all.
+ */
+export function pickStickerSize(layoutAt, box, maxSize) {
+  const fits = (l) => l.height <= box.h && l.width <= box.w;
+  const longestLabel = (l) => Math.max(1, ...l.rows.flatMap((row) => row.items.filter((i) => i.label).map((i) => i.lines.length)));
+  const sizes = [];
+  for (let size = maxSize; size >= 24; size -= 2) sizes.push(size);
+  const layouts = new Map();
+  const at = (size) => {
+    if (!layouts.has(size)) layouts.set(size, layoutAt(size));
+    return layouts.get(size);
+  };
+  const large = sizes.find((s) => fits(at(s)) && longestLabel(at(s)) <= 3);
+  const oneLine = large && sizes.find((s) => s >= large * 0.8 && fits(at(s)) && longestLabel(at(s)) === 1);
+  return oneLine ?? large ?? sizes.find((s) => fits(at(s))) ?? 24;
+}
+
+/** One sticker: hard shadow, colored box with a border, its text lines. */
+function drawLabel(ctx, item, { x, y, size, color, ink, tilt, font }) {
+  const offset = size * 0.06;
+  tilted(ctx, x + item.width / 2, y + item.height / 2, tilt, () => {
+    const left = -item.width / 2;
+    const top = -item.height / 2;
+    const radius = size * 0.22;
+    roundedBox(ctx, left + offset, top + offset, item.width, item.height, radius, ink);
+    roundedBox(ctx, left, top, item.width, item.height, radius, color, { stroke: ink, lineWidth: item.border });
+    ctx.font = font;
+    ctx.fillStyle = ink;
+    item.lines.forEach((line, i) => {
+      const lineTop = top + item.border + i * item.lineHeight;
+      ctx.fillText(line, left + item.border + item.padX, lineTop + item.lineHeight * 0.5 + size * 0.36);
+    });
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Drawing helpers                                                     */
 /* ------------------------------------------------------------------ */
+
+/** Runs draw() with the origin at (cx, cy), rotated by `degrees`. */
+function tilted(ctx, cx, cy, degrees, draw) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((degrees * Math.PI) / 180);
+  draw();
+  ctx.restore();
+}
+
+/** A filled rounded rectangle, with an optional border drawn inside it. */
+function roundedBox(ctx, x, y, w, h, radius, fill, { stroke, lineWidth = 0 } = {}) {
+  const path = (inset) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset, Math.max(0, radius - inset));
+    else ctx.rect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+  };
+  path(0);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke && lineWidth) {
+    path(lineWidth / 2);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
 
 /** A horizontal rule of the given thickness, its top at y. */
 export function rule(ctx, x1, x2, y, thickness, color) {
@@ -301,7 +514,7 @@ export async function renderImage(scene, { format = 'portrait', styleName = 'pla
   const { width, height } = IMAGE_FORMATS[format] ?? IMAGE_FORMATS.portrait;
   const style = STYLES[styleName] ?? STYLES.plain;
   const themeStyle = scene.style ?? readThemeStyle();
-  await loadFonts(style.fonts(themeStyle));
+  await loadFonts(style.fonts(themeStyle), `${scene.text} ${scene.kicker ?? ''} ${Object.values(scene.labels ?? {}).join(' ')}`);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -314,11 +527,18 @@ export async function renderImage(scene, { format = 'portrait', styleName = 'pla
   return blob;
 }
 
-/** Waits for the fonts a style draws with, at most FONT_TIMEOUT_MS. */
-async function loadFonts(fonts) {
+/**
+ * Waits for the fonts a style draws with, at most FONT_TIMEOUT_MS. The text
+ * is passed along: Google Fonts splits a family by character range, and
+ * only the ranges this text uses get loaded. Past the timeout the image is
+ * drawn anyway, with the fallback fonts.
+ */
+async function loadFonts(fonts, text) {
   if (!document.fonts) return;
-  const loads = Promise.all(fonts.map((font) => document.fonts.load(font).catch(() => [])));
+  const loads = Promise.all(fonts.map((font) => document.fonts.load(font, text).catch(() => [])));
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS))]);
+  const missing = fonts.filter((font) => !document.fonts.check(font, text));
+  if (missing.length > 0) console.warn('Image drawn with fallback fonts for:', missing);
 }
 
 /**

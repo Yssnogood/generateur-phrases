@@ -9,7 +9,7 @@ import {
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
-import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES } from '../js/export.js';
+import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES, stickerGroups, layoutStickers, pickStickerSize } from '../js/export.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -574,6 +574,31 @@ function exportTests() {
   test('export: a word wider than the line gets a line of its own', () => {
     assertEqual(JSON.stringify(wrapWords('un anticonstitutionnellement bref', 8, measure)),
       JSON.stringify(['un', 'anticonstitutionnellement', 'bref']));
+  });
+
+  test('export: stickers keep glued text with its label', () => {
+    const chunks = realize(parseTemplate('Exclusif : {stat} de {sujet:pl}, {lieu}.'),
+      { 0: '48 %', 1: subject('les voisins', 'm', 'pl'), 2: 'à Vesoul' });
+    const groups = stickerGroups(chunks).map((group) => group.map((item) => (item.label ? `[${item.text}]` : item.text)).join(''));
+    // No-break spaces glue too: "Exclusif :" is one block, as on the page.
+    assertEqual(JSON.stringify(groups), JSON.stringify([`Exclusif${NBSP}:`, `[48${NBSP}%]`, '[des voisins],', '[à Vesoul].']));
+  });
+
+  test('export: a sticker row never gets wider than the card', () => {
+    const groups = stickerGroups([{ slot: 0, sep: '', text: 'une très longue étiquette qui ne tient pas sur une ligne' }, { slot: null, sep: '', text: '.' }]);
+    const layout = layoutStickers(groups, { maxWidth: 400, size: 20, measure: (t) => t.length * 10 });
+    assert(layout.width <= 400, `row of ${layout.width}`);
+    const label = layout.rows[0].items[0];
+    assert(label.lines.length > 1, 'the label should wrap');
+    assertEqual(layout.rows[0].items[1].lineOffset, (label.lines.length - 1) * label.lineHeight, 'the period follows the last line');
+  });
+
+  test('export: sticker size prefers large text, then labels in one piece', () => {
+    // Fake layouts: one label, wrapping into more lines as the size grows.
+    const layoutAt = (size) => ({ width: 100, height: size * 4, rows: [{ items: [{ label: true, lines: Array(Math.ceil(size / 40)).fill('x') }] }] });
+    // Fits up to 200 (height 800); 3 lines or fewer up to 120; one line up to 40.
+    assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 200), 120, 'largest size with 3 lines at most');
+    assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 48), 40, 'one line when it costs 20% or less');
   });
 
   test('export: fitText picks the largest size that fits', () => {
