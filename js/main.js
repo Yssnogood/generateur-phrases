@@ -12,9 +12,14 @@ import {
 } from './storage.js';
 import { initThemes, label, modeLabel, currentTheme, nextBackground } from './themes.js';
 import { animateSentence, randomTilt, buildWordPool } from './animations.js';
+import { renderImage, deliverImage, IMAGE_FORMATS } from './export.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FEEDBACK_MS = 1500;
+
+/** Icon at rest and label keys of the success / failure feedback. */
+const COPY_FEEDBACK = { icon: 'i-copy', done: 'copie', failed: 'copieEchec' };
+const IMAGE_FEEDBACK = { icon: 'i-image', done: 'imageOk', failed: 'imageEchec' };
 
 /** Single source of truth for the UI. */
 const state = {
@@ -24,6 +29,7 @@ const state = {
   level: 2,             // absurdity, 1 to 3
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
+  generation: 0,        // counts generations (the exported image follows it)
   locked: new Set(),    // indexes of locked slots
   tilts: new Map(),     // slot -> tilt in degrees, drawn again with the piece
   wordPool: [],         // every word of the banks (slot-machine reels)
@@ -81,6 +87,8 @@ function cacheElements() {
     sentence: byId('sentence'),
     generate: byId('generate'),
     copy: byId('copy'),
+    exportButton: byId('export'),
+    exportMenu: byId('export-menu'),
     favorite: byId('favorite'),
     speak: byId('speak'),
     unlockAll: byId('unlock-all'),
@@ -114,6 +122,7 @@ function showLoadError(error) {
     'lancez plutôt un petit serveur local (voir le README).';
   els.sentence.classList.add('is-error');
   els.generate.disabled = true;
+  els.exportButton.disabled = true;
 }
 
 /** Preferences, favorites and history from a previous visit. */
@@ -135,6 +144,11 @@ function bindEvents() {
   els.favorite.addEventListener('click', () => toggleFavoriteText(currentText(), state.modeId));
   els.speak.addEventListener('click', () => toggleSpeech(currentText()));
   els.unlockAll.addEventListener('click', unlockAll);
+  els.exportButton.addEventListener('click', toggleExportMenu);
+  els.exportMenu.addEventListener('click', onExportFormatClick);
+  els.exportButton.parentElement.addEventListener('keydown', onExportKeydown);
+  els.exportButton.parentElement.addEventListener('focusout', onExportFocusOut);
+  document.addEventListener('pointerdown', onPointerDownOutsideExport);
   els.modeList.addEventListener('change', onModeChange);
   document.querySelector('.absurdity').addEventListener('change', onAbsurdityChange);
   els.sentence.addEventListener('click', onSentenceClick);
@@ -180,6 +194,7 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
+  state.generation += 1;
   const freshSlots = new Set(state.chunks
     .filter((chunk) => chunk.slot !== null && !state.locked.has(chunk.slot))
     .map((chunk) => chunk.slot));
@@ -682,7 +697,7 @@ function listAction(event, list) {
 async function copyText(text, button) {
   if (!text) return;
   const copied = await writeClipboard(text);
-  showCopyFeedback(button, copied);
+  showFeedback(button, copied, COPY_FEEDBACK);
   announce(copied ? 'Phrase copiée dans le presse-papier.' : 'Impossible de copier la phrase.');
 }
 
@@ -714,21 +729,148 @@ function legacyCopy(text) {
 }
 
 /**
- * Visual feedback for 1.5 s: check icon and "copié" on success,
- * cross icon and "échec" on failure (the label only if the button has text).
+ * Visual feedback for 1.5 s: check icon and the "done" label on success,
+ * cross icon and the "failed" label on failure (labels only if the button
+ * has text). kind: COPY_FEEDBACK or IMAGE_FEEDBACK.
  */
-function showCopyFeedback(button, copied) {
+function showFeedback(button, ok, kind) {
   const text = button.querySelector('.btn-label');
-  const stateClass = copied ? 'is-done' : 'is-failed';
-  setIcon(button, copied ? 'i-check' : 'i-close');
+  const stateClass = ok ? 'is-done' : 'is-failed';
+  setIcon(button, ok ? 'i-check' : 'i-close');
   button.classList.add(stateClass);
-  if (text) text.textContent = label(copied ? 'copie' : 'copieEchec');
+  if (text) text.textContent = label(ok ? kind.done : kind.failed);
   clearTimeout(button.feedbackTimer);
   button.feedbackTimer = setTimeout(() => {
-    setIcon(button, 'i-copy');
+    setIcon(button, kind.icon);
     button.classList.remove(stateClass);
     if (text) text.textContent = label(text.dataset.label);
   }, FEEDBACK_MS);
+}
+
+/* ------------------------------------------------------------------ */
+/* Image export                                                        */
+/* ------------------------------------------------------------------ */
+
+function toggleExportMenu() {
+  setExportMenu(els.exportMenu.hidden);
+}
+
+/** Opens (focus on the first format) or closes the format menu. */
+function setExportMenu(open, { focusButton = false } = {}) {
+  els.exportMenu.hidden = !open;
+  els.exportButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    prepareImages();
+    alignExportMenu();
+    els.exportMenu.querySelector('button')?.focus();
+  }
+  else if (focusButton) els.exportButton.focus();
+}
+
+/** Near the right edge (minimal on phones), the menu hangs from the button's right side. */
+function alignExportMenu() {
+  els.exportMenu.classList.remove('is-end');
+  const right = els.exportMenu.getBoundingClientRect().right;
+  if (right > document.documentElement.clientWidth - 8) els.exportMenu.classList.add('is-end');
+}
+
+function onExportKeydown(event) {
+  if (event.key !== 'Escape' || els.exportMenu.hidden) return;
+  event.preventDefault();
+  setExportMenu(false, { focusButton: true });
+}
+
+/**
+ * Tabbing out of the button and its menu closes the menu. A focusout with no
+ * relatedTarget is ignored: Safari does not focus clicked buttons, so a
+ * click on a format blurs the menu with relatedTarget null, and must not
+ * close it before the click lands (clicks outside: onPointerDownOutsideExport).
+ */
+function onExportFocusOut(event) {
+  if (els.exportMenu.hidden || !event.relatedTarget) return;
+  if (!event.currentTarget.contains(event.relatedTarget)) setExportMenu(false);
+}
+
+function onPointerDownOutsideExport(event) {
+  if (!els.exportMenu.hidden && !event.target.closest?.('.export')) setExportMenu(false);
+}
+
+function onExportFormatClick(event) {
+  const button = event.target.closest('button[data-format]');
+  if (!button) return;
+  setExportMenu(false, { focusButton: true });
+  exportSentence(button.dataset.format);
+}
+
+let exporting = false;
+
+/**
+ * Images drawn when the format menu opens, one per format. A phone only
+ * opens the share sheet shortly after the tap: with the image already drawn
+ * (fonts loaded, PNG encoded), a tap on a format can share it at once.
+ * @type {{ key: string, blobs: Record<string, Promise<Blob>> } | null}
+ */
+let preparedImages = null;
+
+/**
+ * What the image depends on: the generation (pieces and their tilts), the
+ * theme, its background, the mode, the date.
+ */
+function imageKey() {
+  const root = document.documentElement;
+  return [state.generation, root.dataset.theme, root.dataset.bg ?? '', state.modeId,
+    els.editionDate.textContent].join('|');
+}
+
+/** Starts drawing both formats of the sentence shown now, unless already done. */
+function prepareImages() {
+  if (state.chunks.length === 0) return;
+  const key = imageKey();
+  if (preparedImages?.key === key) return;
+  const scene = {
+    text: currentText(),
+    chunks: state.chunks,
+    tilts: new Map(state.tilts),
+    kicker: modeLabel(currentMode()),
+    labels: { titreSite: label('titreSite'), sousTitre: label('sousTitre'), colophon: label('colophon') },
+    edition: { date: els.editionDate.textContent, number: els.editionNumber.textContent },
+  };
+  const styleName = currentTheme()?.export;
+  const prepared = { key, blobs: {} };
+  // Drawn with fallback fonts (slow network): used once, then drawn again.
+  const onMissingFonts = () => dropPreparedImages(prepared);
+  for (const format of Object.keys(IMAGE_FORMATS)) {
+    prepared.blobs[format] = renderImage(scene, { format, styleName, onMissingFonts });
+    prepared.blobs[format].catch(() => {}); // Reported when the format is picked.
+  }
+  preparedImages = prepared;
+}
+
+/** Forgets these images, unless newer ones have replaced them already. */
+function dropPreparedImages(prepared) {
+  if (preparedImages === prepared) preparedImages = null;
+}
+
+/** Shares or downloads the PNG of the sentence shown now. */
+async function exportSentence(format) {
+  if (exporting || state.chunks.length === 0) return;
+  exporting = true;
+  prepareImages();
+  const prepared = preparedImages;
+  try {
+    const blob = await prepared.blobs[format];
+    const result = await deliverImage(blob, `phrase-absurde-${dateKey(new Date())}-${format}.png`);
+    if (result === 'cancelled') return;
+    showFeedback(els.exportButton, true, IMAGE_FEEDBACK);
+    announce(result === 'shared' ? 'Image partagée.' : 'Image enregistrée.');
+  } catch (error) {
+    console.error(error);
+    dropPreparedImages(prepared); // Draw again on the next try.
+    showFeedback(els.exportButton, false, IMAGE_FEEDBACK);
+    announce('Impossible de créer l’image.');
+  } finally {
+    exporting = false;
+  }
 }
 
 /* ------------------------------------------------------------------ */

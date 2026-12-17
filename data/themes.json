@@ -6,6 +6,7 @@
       "name": "Journal",
       "fonts": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@700;900&display=swap",
       "animation": "print",
+      "export": "journal",
       "labels": {
         "allerPhrase": "Aller au titre",
         "titreSite": "Le Quotidien Absurde",
@@ -38,6 +39,12 @@
         "vider": "Vider",
         "viderHistorique": "Vider les éditions précédentes",
         "supprimer": "Supprimer",
+        "image": "Tirer en image",
+        "imageFormat": "Format de l’image",
+        "imagePortrait": "Portrait 4:5",
+        "imageCarre": "Carré 1:1",
+        "imageOk": "Tirée",
+        "imageEchec": "Échec",
         "mode": { "etude": "Sciences" },
         "colophon": "Imprimé en JavaScript vanilla. Aucune information n’a été vérifiée."
       }
@@ -47,6 +54,7 @@
       "name": "Stickers",
       "fonts": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Space+Mono:wght@400;700&display=swap",
       "animation": "stick",
+      "export": "stickers",
       "labels": {
         "allerPhrase": "Aller à la phrase",
         "titreSite": "Phrases absurdes",
@@ -79,6 +87,12 @@
         "vider": "Vider",
         "viderHistorique": "Vider l’historique",
         "supprimer": "Supprimer",
+        "image": "Image",
+        "imageFormat": "Format de l’image",
+        "imagePortrait": "Portrait 4:5",
+        "imageCarre": "Carré 1:1",
+        "imageOk": "Prête !",
+        "imageEchec": "Raté !",
         "mode": { "etude": "Étude sérieuse" },
         "colophon": "Fait main, en JavaScript vanilla, avec beaucoup de colle."
       }
@@ -89,6 +103,7 @@
       "fonts": "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap",
       "backgrounds": 8,
       "animation": "slot-machine",
+      "export": "minimal",
       "labels": {
         "allerPhrase": "aller à la phrase",
         "titreSite": "phrases absurdes",
@@ -121,6 +136,12 @@
         "vider": "vider",
         "viderHistorique": "vider l’historique",
         "supprimer": "supprimer",
+        "image": "image",
+        "imageFormat": "format de l’image",
+        "imagePortrait": "portrait 4:5",
+        "imageCarre": "carré 1:1",
+        "imageOk": "prête",
+        "imageEchec": "échec",
         "mode": { "etude": "étude scientifique" },
         "colophon": ""
       }

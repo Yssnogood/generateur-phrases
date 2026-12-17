@@ -9,6 +9,7 @@ import {
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
+import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES, stickerGroups, layoutStickers, pickStickerSize, avoidOrphan } from '../js/export.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -408,6 +409,9 @@ function dataTests(words, modes, themes, page) {
       if ('animation' in theme) {
         assert(ANIMATION_NAMES.includes(theme.animation), `${theme.id}: unknown animation "${theme.animation}"`);
       }
+      if ('export' in theme) {
+        assert(EXPORT_STYLES.includes(theme.export), `${theme.id}: unknown export style "${theme.export}"`);
+      }
       if ('backgrounds' in theme) {
         assert(Number.isInteger(theme.backgrounds) && theme.backgrounds >= 2, `${theme.id}: backgrounds`);
       }
@@ -548,6 +552,74 @@ async function fetchText(path) {
   return response.text();
 }
 
+function exportTests() {
+  // One unit per character: easy to reason about.
+  const measure = (text) => text.length;
+
+  test('export: formats are portrait 4:5 and square', () => {
+    assertEqual(JSON.stringify(IMAGE_FORMATS), JSON.stringify({
+      portrait: { width: 1080, height: 1350 }, square: { width: 1080, height: 1080 },
+    }));
+  });
+
+  test('export: lines break at plain spaces only', () => {
+    const text = `Selon mon kiné, 48${NBSP}% des voisins${NNBSP}! Vesoul${NBSP}: ok.`;
+    const lines = wrapWords(text, 12, measure);
+    assertEqual(lines.join(' '), text, 'no text lost');
+    assert(lines.some((line) => line.includes(`48${NBSP}%`)), `48 % split: ${JSON.stringify(lines)}`);
+    assert(lines.every((line) => !line.startsWith(NBSP) && !line.startsWith(NNBSP) && !/^[%!:]/.test(line)),
+      `a line starts with punctuation: ${JSON.stringify(lines)}`);
+  });
+
+  test('export: a word wider than the line gets a line of its own', () => {
+    assertEqual(JSON.stringify(wrapWords('un anticonstitutionnellement bref', 8, measure)),
+      JSON.stringify(['un', 'anticonstitutionnellement', 'bref']));
+  });
+
+  test('export: stickers keep glued text with its label', () => {
+    const chunks = realize(parseTemplate('Exclusif : {stat} de {sujet:pl}, {lieu}.'),
+      { 0: '48 %', 1: subject('les voisins', 'm', 'pl'), 2: 'à Vesoul' });
+    const groups = stickerGroups(chunks).map((group) => group.map((item) => (item.label ? `[${item.text}]` : item.text)).join(''));
+    // No-break spaces glue too: "Exclusif :" is one block, as on the page.
+    assertEqual(JSON.stringify(groups), JSON.stringify([`Exclusif${NBSP}:`, `[48${NBSP}%]`, '[des voisins],', '[à Vesoul].']));
+  });
+
+  test('export: a sticker row never gets wider than the card', () => {
+    const groups = stickerGroups([{ slot: 0, sep: '', text: 'une très longue étiquette qui ne tient pas sur une ligne' }, { slot: null, sep: '', text: '.' }]);
+    const layout = layoutStickers(groups, { maxWidth: 400, size: 20, measure: (t) => t.length * 10 });
+    assert(layout.width <= 400, `row of ${layout.width}`);
+    const label = layout.rows[0].items[0];
+    assert(label.lines.length > 1, 'the label should wrap');
+    assertEqual(layout.rows[0].items[1].lineOffset, (label.lines.length - 1) * label.lineHeight, 'the period follows the last line');
+  });
+
+  test('export: sticker size prefers large text, then labels in one piece', () => {
+    // Fake layouts: one label, wrapping into more lines as the size grows.
+    const layoutAt = (size) => ({ width: 100, height: size * 4, rows: [{ items: [{ label: true, lines: Array(Math.ceil(size / 40)).fill('x') }] }] });
+    // Fits up to 200 (height 800); 3 lines or fewer up to 120; one line up to 40.
+    assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 200), 120, 'largest size with 3 lines at most');
+    assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 48), 40, 'one line when it costs 20% or less');
+  });
+
+  test('export: no single word alone on the last line', () => {
+    assertEqual(JSON.stringify(avoidOrphan(['un pigeon mange', 'tout'], 20, measure)), JSON.stringify(['un pigeon', 'mange tout']));
+    assertEqual(JSON.stringify(avoidOrphan(['un pigeon mange', 'tout'], 8, measure)), JSON.stringify(['un pigeon mange', 'tout']), 'kept when it would not fit');
+    assertEqual(JSON.stringify(avoidOrphan(['le chat', 'dort'], 20, measure)), JSON.stringify(['le chat', 'dort']), 'kept when the line above would keep one word');
+  });
+
+  test('export: fitText picks the largest size that fits', () => {
+    const measureAt = (text, size) => text.length * size * 0.5;
+    const text = 'Le hamster du voisin a repeint la tour Eiffel en pleine assemblée générale.';
+    const fit = fitText(text, { maxWidth: 1000, maxHeight: 600, maxSize: 120, measureAt });
+    assert(fit.lines.length * fit.lineHeight <= 600, 'too tall');
+    assert(fit.lines.every((line) => measureAt(line, fit.size) <= 1000), 'too wide');
+    const bigger = fitText(text, { maxWidth: 1000, maxHeight: 600, maxSize: fit.size + 2, minSize: fit.size + 2, measureAt });
+    assert(bigger.lines.length * bigger.lineHeight > 600 || bigger.lines.some((line) => measureAt(line, bigger.size) > 1000),
+      `size ${fit.size} is not the largest`);
+    assertEqual(fitText('Court.', { maxWidth: 1000, maxHeight: 600, maxSize: 120, measureAt }).size, 120, 'short text stays at the maximum');
+  });
+}
+
 /** Runs a suite; an error outside test() fails this suite only. */
 function suite(name, fn) {
   try {
@@ -577,6 +649,7 @@ async function run() {
     suite('animations', () => animationTests(data.words));
     suite('engine', () => engineTests(data.words));
     suite('stress', () => stressTests(data.words, data.modes));
+    suite('export', () => exportTests());
   }
   report();
 }

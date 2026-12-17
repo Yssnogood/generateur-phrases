@@ -464,3 +464,9 @@
   font-style: italic;
   color: var(--muted);
 }
+
+/* ---------- Image export menu ---------- */
+
+[data-theme="journal"] .export-menu {
+  border: var(--rule-strong);
+}
