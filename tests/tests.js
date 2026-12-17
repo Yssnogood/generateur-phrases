@@ -119,6 +119,22 @@ function grammarTests(words) {
     ['French spacing before ? ; : and inside « »', '{signe} : oui ? non ; « peut-être ».', { 0: 'Lion' },
       `Lion${NBSP}: oui${NNBSP}? Non${NNBSP}; «${NBSP}peut-être${NBSP}».`],
     ['unknown bank stays visible', 'Voici {inconnu}.', {}, 'Voici [inconnu].'],
+    ['entry variant agrees with a plural subject', '{sujet} {verbe} {complement} {raison}.',
+      { 0: subject('les voisins', 'm', 'pl'), 1: verb('parler à'), 2: subject('le hibou'), 3: 'pour faire plaisir à {sa|leur} mère' },
+      'Les voisins parlent au hibou pour faire plaisir à leur mère.'],
+    ['entry variant agrees with a singular subject', '{sujet} dort {raison}.',
+      { 0: subject('le chat'), 1: { text: 'pour obtenir {son|leur} badge', absurdite: 1 } },
+      'Le chat dort pour obtenir son badge.'],
+    ['4-way entry variant', '{sujet} {a|ont} ri {circonstance}.',
+      { 0: subject('les huîtres', 'f', 'pl'), 1: '{seul|seule|seuls|seules} dans le noir' },
+      'Les huîtres ont ri seules dans le noir.'],
+    ['entry variants are resolved before elision', '{sujet} dort {raison}.',
+      { 0: subject('le chat'), 1: 'à cause de {le orage|les orages}' }, 'Le chat dort à cause de l’orage.'],
+    ['entry variants are resolved before contractions', '{sujet} dorment {raison}.',
+      { 0: subject('les chats', 'm', 'pl'), 1: 'à cause de {le orage|les orages}' }, 'Les chats dorment à cause des orages.'],
+    ['a subject entry agrees with itself', '{sujet} dort.', { 0: subject('la reine {fatigué|fatiguée|fatigués|fatiguées}', 'f') },
+      'La reine fatiguée dort.'],
+    ['entry variant without a subject is singular', 'Voici {raison}.', { 0: '{sa|leur} mère' }, 'Voici sa mère.'],
   ];
 
   for (const [name, template, picks, expected] of cases) {

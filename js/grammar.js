@@ -3,6 +3,7 @@
  *
  * Turns a parsed template + picked entries into clean French text:
  *   - subject/verb agreement (singular/plural) and gender/number variants,
+ *     in templates and inside bank entries ("à {sa|leur} mère"),
  *   - elision (le → l’, de → d’, que → qu’…) with an "h aspiré" exception list,
  *   - contractions (de le → du, à le → au, de les → des, à les → aux),
  *   - capitalization and French typography (narrow no-break space before ! ? ;
@@ -152,7 +153,18 @@ function renderPart(part, picks, subject) {
   const entry = picks[part.index];
   if (entry == null) return `[${part.name}]`; // unknown or empty bank: stay visible
   if (part.bank === 'verbe') return conjugate(entry, part.form ?? 'present', number);
-  return entryText(entry);
+  return resolveVariants(entryText(entry), genre, number);
+}
+
+/**
+ * Variants written inside an entry, e.g. "pour faire plaisir à {sa|leur} mère",
+ * agree with the subject of the sentence like template variants. A subject
+ * entry agrees with itself. Braces without "|" are left as they are.
+ */
+export function resolveVariants(text, genre, number) {
+  if (!text.includes('{')) return text;
+  return text.replace(/\{([^{}|]*(?:\|[^{}|]*)+)\}/g,
+    (_, inner) => chooseVariant(inner.split('|'), genre, number));
 }
 
 /* ------------------------------------------------------------------ */
