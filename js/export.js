@@ -114,6 +114,13 @@ const STYLES = {
     fonts: (style) => [`700 100px ${style.fontTitle}`, `600 32px ${style.fontText}`],
     paint: paintPlain,
   },
+  journal: {
+    fonts: (style) => [
+      `900 100px ${style.fontTitle}`, `italic 400 36px ${style.fontText}`,
+      `500 26px ${style.fontLabel}`, `400 22px ${style.fontLabel}`,
+    ],
+    paint: paintJournal,
+  },
 };
 
 /** Style names a theme may give as "export" in themes.json. */
@@ -142,9 +149,120 @@ function paintPlain(ctx, scene) {
   drawLines(ctx, fit, { x: margin, y: top + (bottom - top - blockHeight) / 2, font, color: style.ink });
 }
 
+/**
+ * A small front page: masthead, tagline, date and issue number between
+ * rules, the section in red, the sentence as the headline, the colophon.
+ */
+function paintJournal(ctx, scene) {
+  const { width, height, style, labels = {}, edition = {} } = scene;
+  const square = scene.format === 'square';
+  const margin = 72;
+  const inner = width - 2 * margin;
+  const fr = (text = '') => text.toLocaleUpperCase('fr-FR');
+  fillBackground(ctx, scene, style.pageBg);
+  ctx.fillStyle = style.ink;
+
+  // Masthead between a double rule and the edition line.
+  let y = margin;
+  rule(ctx, margin, width - margin, y, 6, style.ink);
+  rule(ctx, margin, width - margin, y + 12, 1.5, style.ink);
+  y += 12 + (square ? 22 : 34);
+
+  const title = fitLine(ctx, labels.titreSite ?? '', (s) => `900 ${s}px ${style.fontTitle}`, inner, square ? 92 : 104);
+  ctx.textAlign = 'center';
+  ctx.font = title.font;
+  ctx.fillText(labels.titreSite ?? '', width / 2, y + title.size * 0.82);
+  y += title.size * 1.05;
+
+  if (labels.sousTitre) {
+    ctx.font = `italic 400 ${square ? 30 : 34}px ${style.fontText}`;
+    ctx.fillStyle = style.muted;
+    ctx.fillText(labels.sousTitre, width / 2, y + 34);
+    y += square ? 54 : 64;
+  }
+  ctx.textAlign = 'left';
+
+  y += 10;
+  rule(ctx, margin, width - margin, y, 1.5, style.ink);
+  ctx.font = `400 22px ${style.fontLabel}`;
+  withLetterSpacing(ctx, '2px', () => {
+    ctx.fillStyle = style.ink;
+    ctx.fillText(fr(edition.date), margin, y + 36);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = style.accent;
+    ctx.fillText(fr(edition.number), width - margin, y + 36);
+    ctx.textAlign = 'left';
+  });
+  y += 54;
+  rule(ctx, margin, width - margin, y, 1.5, style.ink);
+
+  // Section and headline, centered in the space left above the bottom rule.
+  const footer = labels.colophon ? 70 : 0;
+  const bottom = height - margin - footer;
+  const zoneTop = y + (square ? 44 : 64);
+  const kickerHeight = 26 + 28;
+  const font = (s) => `900 ${s}px ${style.fontTitle}`;
+  const fit = fitText(scene.text, {
+    maxWidth: inner,
+    maxHeight: bottom - zoneTop - kickerHeight - 20,
+    maxSize: square ? 120 : 140,
+    lineHeight: 1.06,
+    measureAt: measurer(ctx, font),
+  });
+  const blockHeight = kickerHeight + fit.lines.length * fit.lineHeight;
+  let blockTop = zoneTop + Math.max(0, (bottom - zoneTop - 20 - blockHeight) / 2);
+
+  ctx.font = `500 26px ${style.fontLabel}`;
+  withLetterSpacing(ctx, '3px', () => {
+    ctx.fillStyle = style.accent;
+    ctx.fillText(fr(scene.kicker), margin, blockTop + 22);
+  });
+  blockTop += kickerHeight;
+  drawLines(ctx, fit, { x: margin, y: blockTop, font, color: style.ink });
+
+  // Colophon under a double rule.
+  rule(ctx, margin, width - margin, height - margin - footer + 18, 1.5, style.ink);
+  rule(ctx, margin, width - margin, height - margin - footer + 24, 1.5, style.ink);
+  if (labels.colophon) {
+    ctx.font = `400 20px ${style.fontLabel}`;
+    withLetterSpacing(ctx, '1.5px', () => {
+      ctx.fillStyle = style.muted;
+      const text = fitLine(ctx, fr(labels.colophon), (s) => `400 ${s}px ${style.fontLabel}`, inner, 20);
+      ctx.font = text.font;
+      ctx.fillText(fr(labels.colophon), margin, height - margin);
+    });
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Drawing helpers                                                     */
 /* ------------------------------------------------------------------ */
+
+/** A horizontal rule of the given thickness, its top at y. */
+export function rule(ctx, x1, x2, y, thickness, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x1, y, x2 - x1, thickness);
+}
+
+/** The largest size (down to 12px) at which one line of text fits maxWidth. */
+export function fitLine(ctx, text, font, maxWidth, maxSize) {
+  let size = maxSize;
+  ctx.font = font(size);
+  while (size > 12 && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = font(size);
+  }
+  return { size, font: font(size) };
+}
+
+/** Letter spacing where the canvas supports it (labels in small capitals). */
+function withLetterSpacing(ctx, spacing, draw) {
+  const supported = 'letterSpacing' in ctx;
+  const previous = supported ? ctx.letterSpacing : null;
+  if (supported) ctx.letterSpacing = spacing;
+  draw();
+  if (supported) ctx.letterSpacing = previous;
+}
 
 export function fillBackground(ctx, scene, color) {
   ctx.fillStyle = color;

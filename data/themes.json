@@ -6,6 +6,7 @@
       "name": "Journal",
       "fonts": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@700;900&display=swap",
       "animation": "print",
+      "export": "journal",
       "labels": {
         "allerPhrase": "Aller au titre",
         "titreSite": "Le Quotidien Absurde",
