@@ -152,14 +152,15 @@ function renderPart(part, picks, subject) {
 
   const entry = picks[part.index];
   if (entry == null) return `[${part.name}]`; // unknown or empty bank: stay visible
-  if (part.bank === 'verbe') return conjugate(entry, part.form ?? 'present', number);
-  return resolveVariants(entryText(entry), genre, number);
+  const text = part.bank === 'verbe' ? conjugate(entry, part.form ?? 'present', number) : entryText(entry);
+  return resolveVariants(text, genre, number);
 }
 
 /**
  * Variants written inside an entry, e.g. "pour faire plaisir à {sa|leur} mère",
- * agree with the subject of the sentence like template variants. A subject
- * entry agrees with itself. Braces without "|" are left as they are.
+ * agree with the subject of the sentence like template variants, in every
+ * bank, verbs included ("parle à {son|leur} chef"). A subject entry agrees
+ * with itself. Braces without "|" are left as they are.
  */
 export function resolveVariants(text, genre, number) {
   if (!text.includes('{')) return text;

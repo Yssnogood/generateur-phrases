@@ -134,6 +134,11 @@ function grammarTests(words) {
       { 0: subject('les chats', 'm', 'pl'), 1: 'à cause de {le orage|les orages}' }, 'Les chats dorment à cause des orages.'],
     ['a subject entry agrees with itself', '{sujet} dort.', { 0: subject('la reine {fatigué|fatiguée|fatigués|fatiguées}', 'f') },
       'La reine fatiguée dort.'],
+    ['verb entry variants agree too, in every tense', '{sujet} {verbe} et {verbe_passe}.',
+      { 0: subject('les voisins', 'm', 'pl'),
+        1: { inf: 'parler à {son|leur} chef', sg: 'parle à {son|leur} chef', pl: 'parlent à {son|leur} chef', passe: 'a parlé à {son|leur} chef' },
+        2: { inf: 'saluer {sa|leur} mère', sg: 'salue {sa|leur} mère', pl: 'saluent {sa|leur} mère', passe: 'a salué {sa|leur} mère' } },
+      'Les voisins parlent à leur chef et ont salué leur mère.'],
     ['entry variant without a subject is singular', 'Voici {raison}.', { 0: '{sa|leur} mère' }, 'Voici sa mère.'],
   ];
 
