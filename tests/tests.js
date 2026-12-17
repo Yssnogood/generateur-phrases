@@ -9,7 +9,7 @@ import {
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
-import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES, stickerGroups, layoutStickers, pickStickerSize } from '../js/export.js';
+import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES, stickerGroups, layoutStickers, pickStickerSize, avoidOrphan } from '../js/export.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -599,6 +599,12 @@ function exportTests() {
     // Fits up to 200 (height 800); 3 lines or fewer up to 120; one line up to 40.
     assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 200), 120, 'largest size with 3 lines at most');
     assertEqual(pickStickerSize(layoutAt, { w: 100, h: 800 }, 48), 40, 'one line when it costs 20% or less');
+  });
+
+  test('export: no single word alone on the last line', () => {
+    assertEqual(JSON.stringify(avoidOrphan(['un pigeon mange', 'tout'], 20, measure)), JSON.stringify(['un pigeon', 'mange tout']));
+    assertEqual(JSON.stringify(avoidOrphan(['un pigeon mange', 'tout'], 8, measure)), JSON.stringify(['un pigeon mange', 'tout']), 'kept when it would not fit');
+    assertEqual(JSON.stringify(avoidOrphan(['le chat', 'dort'], 20, measure)), JSON.stringify(['le chat', 'dort']), 'kept when the line above would keep one word');
   });
 
   test('export: fitText picks the largest size that fits', () => {
