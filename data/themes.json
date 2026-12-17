@@ -38,6 +38,12 @@
         "vider": "Vider",
         "viderHistorique": "Vider les éditions précédentes",
         "supprimer": "Supprimer",
+        "image": "Tirer en image",
+        "imageFormat": "Format de l’image",
+        "imagePortrait": "Portrait 4:5",
+        "imageCarre": "Carré 1:1",
+        "imageOk": "Tirée",
+        "imageEchec": "Échec",
         "mode": { "etude": "Sciences" },
         "colophon": "Imprimé en JavaScript vanilla. Aucune information n’a été vérifiée."
       }
@@ -79,6 +85,12 @@
         "vider": "Vider",
         "viderHistorique": "Vider l’historique",
         "supprimer": "Supprimer",
+        "image": "Image",
+        "imageFormat": "Format de l’image",
+        "imagePortrait": "Portrait 4:5",
+        "imageCarre": "Carré 1:1",
+        "imageOk": "Prête !",
+        "imageEchec": "Raté !",
         "mode": { "etude": "Étude sérieuse" },
         "colophon": "Fait main, en JavaScript vanilla, avec beaucoup de colle."
       }
@@ -121,6 +133,12 @@
         "vider": "vider",
         "viderHistorique": "vider l’historique",
         "supprimer": "supprimer",
+        "image": "image",
+        "imageFormat": "format de l’image",
+        "imagePortrait": "portrait 4:5",
+        "imageCarre": "carré 1:1",
+        "imageOk": "prête",
+        "imageEchec": "échec",
         "mode": { "etude": "étude scientifique" },
         "colophon": ""
       }

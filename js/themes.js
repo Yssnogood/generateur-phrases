@@ -17,7 +17,8 @@
  *
  * Optional theme fields: "backgrounds" (number of background colors,
  * exposed as data-bg="0…n-1" on <html> and changed on each generation)
- * and "animation" (name of a JS generation effect).
+ * "animation" (name of a JS generation effect) and "export" (style of the
+ * PNG image, see EXPORT_STYLES in export.js; plain when missing).
  *
  * Emits a "themechange" event on document after every switch.
  */

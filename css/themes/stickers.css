@@ -554,3 +554,14 @@
     transition: none;
   }
 }
+
+/* ---------- Image export menu ---------- */
+
+[data-theme="stickers"] .export-menu {
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}

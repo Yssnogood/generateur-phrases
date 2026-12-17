@@ -9,6 +9,7 @@ import {
 } from '../js/generator.js';
 import { ANIMATION_NAMES, buildWordPool, randomTilt } from '../js/animations.js';
 import { findTextIssue, sentenceText, runStressCheck } from './check.js';
+import { wrapWords, fitText, IMAGE_FORMATS, EXPORT_STYLES } from '../js/export.js';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -408,6 +409,9 @@ function dataTests(words, modes, themes, page) {
       if ('animation' in theme) {
         assert(ANIMATION_NAMES.includes(theme.animation), `${theme.id}: unknown animation "${theme.animation}"`);
       }
+      if ('export' in theme) {
+        assert(EXPORT_STYLES.includes(theme.export), `${theme.id}: unknown export style "${theme.export}"`);
+      }
       if ('backgrounds' in theme) {
         assert(Number.isInteger(theme.backgrounds) && theme.backgrounds >= 2, `${theme.id}: backgrounds`);
       }
@@ -548,6 +552,43 @@ async function fetchText(path) {
   return response.text();
 }
 
+function exportTests() {
+  // One unit per character: easy to reason about.
+  const measure = (text) => text.length;
+
+  test('export: formats are portrait 4:5 and square', () => {
+    assertEqual(JSON.stringify(IMAGE_FORMATS), JSON.stringify({
+      portrait: { width: 1080, height: 1350 }, square: { width: 1080, height: 1080 },
+    }));
+  });
+
+  test('export: lines break at plain spaces only', () => {
+    const text = `Selon mon kiné, 48${NBSP}% des voisins${NNBSP}! Vesoul${NBSP}: ok.`;
+    const lines = wrapWords(text, 12, measure);
+    assertEqual(lines.join(' '), text, 'no text lost');
+    assert(lines.some((line) => line.includes(`48${NBSP}%`)), `48 % split: ${JSON.stringify(lines)}`);
+    assert(lines.every((line) => !line.startsWith(NBSP) && !line.startsWith(NNBSP) && !/^[%!:]/.test(line)),
+      `a line starts with punctuation: ${JSON.stringify(lines)}`);
+  });
+
+  test('export: a word wider than the line gets a line of its own', () => {
+    assertEqual(JSON.stringify(wrapWords('un anticonstitutionnellement bref', 8, measure)),
+      JSON.stringify(['un', 'anticonstitutionnellement', 'bref']));
+  });
+
+  test('export: fitText picks the largest size that fits', () => {
+    const measureAt = (text, size) => text.length * size * 0.5;
+    const text = 'Le hamster du voisin a repeint la tour Eiffel en pleine assemblée générale.';
+    const fit = fitText(text, { maxWidth: 1000, maxHeight: 600, maxSize: 120, measureAt });
+    assert(fit.lines.length * fit.lineHeight <= 600, 'too tall');
+    assert(fit.lines.every((line) => measureAt(line, fit.size) <= 1000), 'too wide');
+    const bigger = fitText(text, { maxWidth: 1000, maxHeight: 600, maxSize: fit.size + 2, minSize: fit.size + 2, measureAt });
+    assert(bigger.lines.length * bigger.lineHeight > 600 || bigger.lines.some((line) => measureAt(line, bigger.size) > 1000),
+      `size ${fit.size} is not the largest`);
+    assertEqual(fitText('Court.', { maxWidth: 1000, maxHeight: 600, maxSize: 120, measureAt }).size, 120, 'short text stays at the maximum');
+  });
+}
+
 /** Runs a suite; an error outside test() fails this suite only. */
 function suite(name, fn) {
   try {
@@ -577,6 +618,7 @@ async function run() {
     suite('animations', () => animationTests(data.words));
     suite('engine', () => engineTests(data.words));
     suite('stress', () => stressTests(data.words, data.modes));
+    suite('export', () => exportTests());
   }
   report();
 }
