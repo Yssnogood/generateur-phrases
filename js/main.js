@@ -777,9 +777,15 @@ function onExportKeydown(event) {
   setExportMenu(false, { focusButton: true });
 }
 
-/** Tabbing out of the button and its menu closes the menu. */
+/**
+ * Tabbing out of the button and its menu closes the menu. A focusout with no
+ * relatedTarget is ignored: Safari does not focus clicked buttons, so a
+ * click on a format blurs the menu with relatedTarget null, and must not
+ * close it before the click lands (clicks outside: onPointerDownOutsideExport).
+ */
 function onExportFocusOut(event) {
-  if (!els.exportMenu.hidden && !event.currentTarget.contains(event.relatedTarget)) setExportMenu(false);
+  if (els.exportMenu.hidden || !event.relatedTarget) return;
+  if (!event.currentTarget.contains(event.relatedTarget)) setExportMenu(false);
 }
 
 function onPointerDownOutsideExport(event) {
