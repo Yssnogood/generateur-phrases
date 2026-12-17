@@ -29,6 +29,7 @@ const state = {
   level: 2,             // absurdity, 1 to 3
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
+  generation: 0,        // counts generations (the exported image follows it)
   locked: new Set(),    // indexes of locked slots
   tilts: new Map(),     // slot -> tilt in degrees, drawn again with the piece
   wordPool: [],         // every word of the banks (slot-machine reels)
@@ -193,6 +194,7 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
+  state.generation += 1;
   const freshSlots = new Set(state.chunks
     .filter((chunk) => chunk.slot !== null && !state.locked.has(chunk.slot))
     .map((chunk) => chunk.slot));
@@ -810,10 +812,13 @@ let exporting = false;
  */
 let preparedImages = null;
 
-/** What the image depends on: the sentence, the theme, its background, the mode, the date. */
+/**
+ * What the image depends on: the generation (pieces and their tilts), the
+ * theme, its background, the mode, the date.
+ */
 function imageKey() {
   const root = document.documentElement;
-  return [currentText(), root.dataset.theme, root.dataset.bg ?? '', currentMode()?.id ?? '',
+  return [state.generation, root.dataset.theme, root.dataset.bg ?? '', state.modeId,
     els.editionDate.textContent].join('|');
 }
 
@@ -831,12 +836,19 @@ function prepareImages() {
     edition: { date: els.editionDate.textContent, number: els.editionNumber.textContent },
   };
   const styleName = currentTheme()?.export;
-  const blobs = {};
+  const prepared = { key, blobs: {} };
+  // Drawn with fallback fonts (slow network): used once, then drawn again.
+  const onMissingFonts = () => dropPreparedImages(prepared);
   for (const format of Object.keys(IMAGE_FORMATS)) {
-    blobs[format] = renderImage(scene, { format, styleName });
-    blobs[format].catch(() => {}); // Reported when the format is picked.
+    prepared.blobs[format] = renderImage(scene, { format, styleName, onMissingFonts });
+    prepared.blobs[format].catch(() => {}); // Reported when the format is picked.
   }
-  preparedImages = { key, blobs };
+  preparedImages = prepared;
+}
+
+/** Forgets these images, unless newer ones have replaced them already. */
+function dropPreparedImages(prepared) {
+  if (preparedImages === prepared) preparedImages = null;
 }
 
 /** Shares or downloads the PNG of the sentence shown now. */
@@ -844,15 +856,16 @@ async function exportSentence(format) {
   if (exporting || state.chunks.length === 0) return;
   exporting = true;
   prepareImages();
+  const prepared = preparedImages;
   try {
-    const blob = await preparedImages.blobs[format];
+    const blob = await prepared.blobs[format];
     const result = await deliverImage(blob, `phrase-absurde-${dateKey(new Date())}-${format}.png`);
     if (result === 'cancelled') return;
     showFeedback(els.exportButton, true, IMAGE_FEEDBACK);
     announce(result === 'shared' ? 'Image partagée.' : 'Image enregistrée.');
   } catch (error) {
     console.error(error);
-    preparedImages = null; // Draw again on the next try.
+    dropPreparedImages(prepared); // Draw again on the next try.
     showFeedback(els.exportButton, false, IMAGE_FEEDBACK);
     announce('Impossible de créer l’image.');
   } finally {
