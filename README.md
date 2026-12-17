@@ -26,6 +26,11 @@ Vanilla HTML / CSS / JavaScript (ES modules). No framework, no build step, no np
   button. Everything is saved in `localStorage`.
 - **Copy** to clipboard with visual feedback, **read aloud** with the Web Speech
   API (a `fr-FR` voice when available).
+- **Image export**: the sentence as a PNG, portrait 1080×1350 (4:5) or square
+  1080×1080, drawn on a `<canvas>` in the style of the active theme (a front
+  page, colored labels on a card, giant type on the current background). On a
+  phone the button opens the share sheet; elsewhere, or when sharing is not
+  possible, the image is downloaded.
 - **Sentence of the day**: a seeded generator (mulberry32) keyed on the calendar
   date, so everyone gets the same sentence on the same day.
 - **Three themes**, each with its own layout, wording and generation animation:
@@ -106,6 +111,7 @@ gh api -X POST repos/{owner}/generateur-phrases/pages -f "source[branch]=main" -
 │   ├── grammar.js          Agreement, elision, contractions, typography
 │   ├── themes.js           Theme switching, labels, fonts, backgrounds
 │   ├── animations.js       Generation animations (print, stick, slot-machine)
+│   ├── export.js           Image export: canvas drawing per style, share/download
 │   └── storage.js          localStorage helpers (favorites, history, prefs)
 ├── data/
 │   ├── words.json          Tagged word banks
@@ -274,6 +280,7 @@ and no HTML to touch.
   "name": "Pastel",
   "fonts": "https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=DM+Mono&display=swap",
   "animation": "print",
+  "export": "plain",
   "backgrounds": 4,
   "labels": {
     "titreSite": "Phrases absurdes",
@@ -294,6 +301,7 @@ and no HTML to touch.
 | `fonts`       | no       | A Google Fonts `css2` URL. It is only loaded when the theme becomes active, and remembered so the next visit loads it before the first paint. |
 | `animation`   | no       | `print`, `stick` or `slot-machine` (see `js/animations.js`). Without it, sentences appear without animation. `stick` needs pieces drawn as atomic boxes (`.chunk-text { display: inline-block }`). |
 | `backgrounds` | no       | A number of background variants (2 or more). On every generation `<html>` gets a new `data-bg="0"`…`"n-1"`, for the stylesheet to color. |
+| `export`      | no       | The style of the exported image: `plain`, `journal`, `stickers` or `minimal` (see `js/export.js`). Without it, `plain`. |
 
 **Labels.** Every element of `index.html` with `data-label="key"` takes its text
 from the active theme, and every `data-label-aria="key"` its `aria-label`.
@@ -303,6 +311,17 @@ when one is missing. A key whose value is `""` hides its element in that theme
 absurdity level names. The optional `mode` object renames modes in this theme,
 e.g. `"mode": { "etude": "Sciences" }`; the tests page checks that each key is
 an existing mode id.
+
+**The exported image** uses the theme's own colors and fonts: `js/export.js`
+reads the CSS variables of `<html>` (`--page-bg`, `--ink`, `--muted`,
+`--accent`, `--font-title`, `--font-text`, `--font-label`; the stickers style
+also `--card`, `--pink`, `--cyan`, `--green`, `--grey`). The `plain` style
+draws the mode name and the sentence, centered on `--page-bg`, so a new theme
+gets a matching image without any code. Its labels `image`, `imageFormat`,
+`imagePortrait`, `imageCarre`, `imageOk` and `imageEchec` name the button, its
+format menu and its feedback. A new image style is an entry of `STYLES` in
+`js/export.js` (`fonts` to load, `paint` to draw); the tests page checks that
+every `export` value is one of them.
 
 `"default"` at the top of the file is the theme of a first visit. If you change
 it, also change the two variables under the "Keep in sync" comment (theme id
@@ -389,11 +408,6 @@ To add an h aspiré word, append its stem to `H_ASPIRE` in `js/grammar.js`.
 
 The architecture already prepares these features:
 
-- **Image export (meme style)**: a sentence is realized as plain `chunks`
-  (`grammar.realize`), so a future `js/export.js` can draw `chunksToText(chunks)`
-  on a `<canvas>` (`fillText` with word wrapping), with the active theme's
-  colors and fonts read from its CSS variables, and download it with
-  `canvas.toBlob()` → PNG.
 - **Custom word banks**: `generateSentence()` receives the banks as an argument.
   User banks stored with `storage.js` (`loadData('customWords')`) only need to be
   merged into `state.words` before generating; import/export is a
