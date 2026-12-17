@@ -421,3 +421,12 @@
 [data-theme="minimal"] .empty {
   margin-top: 0.5rem;
 }
+
+/* ---------- Image export menu ---------- */
+
+/* The toolbar is the bottom line of the screen: the menu opens upwards. */
+[data-theme="minimal"] .export-menu {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+  padding: 0.25rem 0.75rem;
+}
