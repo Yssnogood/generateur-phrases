@@ -119,6 +119,27 @@ function grammarTests(words) {
     ['French spacing before ? ; : and inside « »', '{signe} : oui ? non ; « peut-être ».', { 0: 'Lion' },
       `Lion${NBSP}: oui${NNBSP}? Non${NNBSP}; «${NBSP}peut-être${NBSP}».`],
     ['unknown bank stays visible', 'Voici {inconnu}.', {}, 'Voici [inconnu].'],
+    ['entry variant agrees with a plural subject', '{sujet} {verbe} {complement} {raison}.',
+      { 0: subject('les voisins', 'm', 'pl'), 1: verb('parler à'), 2: subject('le hibou'), 3: 'pour faire plaisir à {sa|leur} mère' },
+      'Les voisins parlent au hibou pour faire plaisir à leur mère.'],
+    ['entry variant agrees with a singular subject', '{sujet} dort {raison}.',
+      { 0: subject('le chat'), 1: { text: 'pour obtenir {son|leur} badge', absurdite: 1 } },
+      'Le chat dort pour obtenir son badge.'],
+    ['4-way entry variant', '{sujet} {a|ont} ri {circonstance}.',
+      { 0: subject('les huîtres', 'f', 'pl'), 1: '{seul|seule|seuls|seules} dans le noir' },
+      'Les huîtres ont ri seules dans le noir.'],
+    ['entry variants are resolved before elision', '{sujet} dort {raison}.',
+      { 0: subject('le chat'), 1: 'à cause de {le orage|les orages}' }, 'Le chat dort à cause de l’orage.'],
+    ['entry variants are resolved before contractions', '{sujet} dorment {raison}.',
+      { 0: subject('les chats', 'm', 'pl'), 1: 'à cause de {le orage|les orages}' }, 'Les chats dorment à cause des orages.'],
+    ['a subject entry agrees with itself', '{sujet} dort.', { 0: subject('la reine {fatigué|fatiguée|fatigués|fatiguées}', 'f') },
+      'La reine fatiguée dort.'],
+    ['verb entry variants agree too, in every tense', '{sujet} {verbe} et {verbe_passe}.',
+      { 0: subject('les voisins', 'm', 'pl'),
+        1: { inf: 'parler à {son|leur} chef', sg: 'parle à {son|leur} chef', pl: 'parlent à {son|leur} chef', passe: 'a parlé à {son|leur} chef' },
+        2: { inf: 'saluer {sa|leur} mère', sg: 'salue {sa|leur} mère', pl: 'saluent {sa|leur} mère', passe: 'a salué {sa|leur} mère' } },
+      'Les voisins parlent à leur chef et ont salué leur mère.'],
+    ['entry variant without a subject is singular', 'Voici {raison}.', { 0: '{sa|leur} mère' }, 'Voici sa mère.'],
   ];
 
   for (const [name, template, picks, expected] of cases) {
@@ -271,6 +292,41 @@ function dataTests(words, modes, themes, page) {
     assert(plural.length >= 25, `${plural.length} plural subjects`);
     // "{stat} de {sujet:pl}" must contract: "48 % des voisins", never "de deux pingouins".
     for (const e of plural) assert(/^les /i.test(e.text), `plural subject "${e.text}"`);
+  });
+
+  test('data: variants inside entries are well formed', () => {
+    for (const [bank, entries] of Object.entries(words)) {
+      for (const entry of entries) {
+        const values = typeof entry === 'string' ? [entry] : Object.values(entry).filter((v) => typeof v === 'string');
+        for (const value of values) {
+          for (const [, inner] of value.matchAll(/\{([^{}]*)\}/g)) {
+            const options = inner.split('|');
+            assert([2, 4].includes(options.length) && options.every((o) => o.trim() !== ''),
+              `${bank}: variant {${inner}} in "${value}"`);
+          }
+          assert(!/[{}]/.test(value.replace(/\{[^{}]*\}/g, '')), `${bank}: stray brace in "${value}"`);
+        }
+      }
+    }
+  });
+
+  test('data: reasons and verbs agree with the subject (no bare son, sa, ses)', () => {
+    const plain = (text) => text.replace(/\{[^{}]*\}/g, '');
+    const verbForms = words.verbe.flatMap((v) => [v.inf, v.sg, v.pl, v.passe, v.passe_pl].filter(Boolean));
+    for (const text of [...words.raison.map(entryText), ...verbForms]) {
+      assert(!/(^|\s)(son|sa|ses)\s/i.test(plain(text)), `"${text}": write {sa|leur}`);
+    }
+    const declare = words.verbe.find((v) => v.inf.startsWith('déclarer'));
+    assertEqual(render('{sujet} {verbe_passe} {complement}.', { 0: subject('les voisins', 'm', 'pl'), 1: declare, 2: subject('la Lune', 'f') }),
+      'Les voisins ont déclaré leur flamme à la Lune.', 'plural verb with a possessive');
+    // Rendered with a real subject: the possessive follows its number.
+    const sentence = (who, reason) => render('{sujet} dort {raison}', { 0: who, 1: reason });
+    for (const reason of words.raison) {
+      const singular = sentence(subject('le chat'), reason);
+      const plural = sentence(subject('les chats', 'm', 'pl'), reason);
+      assert(!/\bleurs?\b/.test(singular) || /\bleurs?\b/.test(entryText(reason).replace(/\{[^{}]*\}/g, '')), `singular: ${singular}`);
+      assert(!/(^|\s)(son|sa|ses)\s/.test(plural), `plural: ${plural}`);
+    }
   });
 
   test('data: places come with their preposition, transitions end with , or :', () => {
