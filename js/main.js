@@ -810,7 +810,7 @@ async function exportSentence(format) {
     chunks: state.chunks,
     tilts: new Map(state.tilts),
     kicker: modeLabel(currentMode()),
-    labels: { titreSite: label('titreSite'), sousTitre: label('sousTitre') },
+    labels: { titreSite: label('titreSite'), sousTitre: label('sousTitre'), colophon: label('colophon') },
     edition: { date: els.editionDate.textContent, number: els.editionNumber.textContent },
   };
   try {
