@@ -564,14 +564,17 @@ export function drawLines(ctx, fit, { x, y, font, color, align = 'left' }) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Draws the scene in the given style and format.
+ * Draws the scene in the given style and format. `onMissingFonts` is called
+ * with the fonts still missing after FONT_TIMEOUT_MS, when the image is drawn
+ * with fallback fonts.
  * @returns {Promise<Blob>} a PNG
  */
-export async function renderImage(scene, { format = 'portrait', styleName = 'plain' } = {}) {
+export async function renderImage(scene, { format = 'portrait', styleName = 'plain', onMissingFonts } = {}) {
   const { width, height } = IMAGE_FORMATS[format] ?? IMAGE_FORMATS.portrait;
   const style = STYLES[styleName] ?? STYLES.plain;
   const themeStyle = scene.style ?? readThemeStyle();
-  await loadFonts(style.fonts(themeStyle), `${scene.text} ${scene.kicker ?? ''} ${Object.values(scene.labels ?? {}).join(' ')}`);
+  const missing = await loadFonts(style.fonts(themeStyle), `${scene.text} ${scene.kicker ?? ''} ${Object.values(scene.labels ?? {}).join(' ')}`);
+  if (missing.length > 0) onMissingFonts?.(missing);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -589,13 +592,15 @@ export async function renderImage(scene, { format = 'portrait', styleName = 'pla
  * is passed along: Google Fonts splits a family by character range, and
  * only the ranges this text uses get loaded. Past the timeout the image is
  * drawn anyway, with the fallback fonts.
+ * @returns {Promise<string[]>} the fonts still missing
  */
 async function loadFonts(fonts, text) {
-  if (!document.fonts) return;
+  if (!document.fonts) return [];
   const loads = Promise.all(fonts.map((font) => document.fonts.load(font, text).catch(() => [])));
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS))]);
   const missing = fonts.filter((font) => !document.fonts.check(font, text));
   if (missing.length > 0) console.warn('Image drawn with fallback fonts for:', missing);
+  return missing;
 }
 
 /**

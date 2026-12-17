@@ -12,7 +12,7 @@ import {
 } from './storage.js';
 import { initThemes, label, modeLabel, currentTheme, nextBackground } from './themes.js';
 import { animateSentence, randomTilt, buildWordPool } from './animations.js';
-import { renderImage, deliverImage } from './export.js';
+import { renderImage, deliverImage, IMAGE_FORMATS } from './export.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FEEDBACK_MS = 1500;
@@ -29,6 +29,7 @@ const state = {
   level: 2,             // absurdity, 1 to 3
   sentence: null,       // last generator output
   chunks: [],           // last grammar output
+  generation: 0,        // counts generations (the exported image follows it)
   locked: new Set(),    // indexes of locked slots
   tilts: new Map(),     // slot -> tilt in degrees, drawn again with the piece
   wordPool: [],         // every word of the banks (slot-machine reels)
@@ -193,6 +194,7 @@ function generate() {
     locked: state.locked,
   });
   state.chunks = realize(state.sentence.parts, state.sentence.picks);
+  state.generation += 1;
   const freshSlots = new Set(state.chunks
     .filter((chunk) => chunk.slot !== null && !state.locked.has(chunk.slot))
     .map((chunk) => chunk.slot));
@@ -758,6 +760,7 @@ function setExportMenu(open, { focusButton = false } = {}) {
   els.exportMenu.hidden = !open;
   els.exportButton.setAttribute('aria-expanded', String(open));
   if (open) {
+    prepareImages();
     alignExportMenu();
     els.exportMenu.querySelector('button')?.focus();
   }
@@ -801,10 +804,29 @@ function onExportFormatClick(event) {
 
 let exporting = false;
 
-/** Draws the sentence shown now, then shares or downloads the PNG. */
-async function exportSentence(format) {
-  if (exporting || state.chunks.length === 0) return;
-  exporting = true;
+/**
+ * Images drawn when the format menu opens, one per format. A phone only
+ * opens the share sheet shortly after the tap: with the image already drawn
+ * (fonts loaded, PNG encoded), a tap on a format can share it at once.
+ * @type {{ key: string, blobs: Record<string, Promise<Blob>> } | null}
+ */
+let preparedImages = null;
+
+/**
+ * What the image depends on: the generation (pieces and their tilts), the
+ * theme, its background, the mode, the date.
+ */
+function imageKey() {
+  const root = document.documentElement;
+  return [state.generation, root.dataset.theme, root.dataset.bg ?? '', state.modeId,
+    els.editionDate.textContent].join('|');
+}
+
+/** Starts drawing both formats of the sentence shown now, unless already done. */
+function prepareImages() {
+  if (state.chunks.length === 0) return;
+  const key = imageKey();
+  if (preparedImages?.key === key) return;
   const scene = {
     text: currentText(),
     chunks: state.chunks,
@@ -813,14 +835,37 @@ async function exportSentence(format) {
     labels: { titreSite: label('titreSite'), sousTitre: label('sousTitre'), colophon: label('colophon') },
     edition: { date: els.editionDate.textContent, number: els.editionNumber.textContent },
   };
+  const styleName = currentTheme()?.export;
+  const prepared = { key, blobs: {} };
+  // Drawn with fallback fonts (slow network): used once, then drawn again.
+  const onMissingFonts = () => dropPreparedImages(prepared);
+  for (const format of Object.keys(IMAGE_FORMATS)) {
+    prepared.blobs[format] = renderImage(scene, { format, styleName, onMissingFonts });
+    prepared.blobs[format].catch(() => {}); // Reported when the format is picked.
+  }
+  preparedImages = prepared;
+}
+
+/** Forgets these images, unless newer ones have replaced them already. */
+function dropPreparedImages(prepared) {
+  if (preparedImages === prepared) preparedImages = null;
+}
+
+/** Shares or downloads the PNG of the sentence shown now. */
+async function exportSentence(format) {
+  if (exporting || state.chunks.length === 0) return;
+  exporting = true;
+  prepareImages();
+  const prepared = preparedImages;
   try {
-    const blob = await renderImage(scene, { format, styleName: currentTheme()?.export });
+    const blob = await prepared.blobs[format];
     const result = await deliverImage(blob, `phrase-absurde-${dateKey(new Date())}-${format}.png`);
     if (result === 'cancelled') return;
     showFeedback(els.exportButton, true, IMAGE_FEEDBACK);
     announce(result === 'shared' ? 'Image partagée.' : 'Image enregistrée.');
   } catch (error) {
     console.error(error);
+    dropPreparedImages(prepared); // Draw again on the next try.
     showFeedback(els.exportButton, false, IMAGE_FEEDBACK);
     announce('Impossible de créer l’image.');
   } finally {
