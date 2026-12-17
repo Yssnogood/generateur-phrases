@@ -126,6 +126,10 @@ const STYLES = {
     fonts: (style) => [`800 80px ${style.fontTitle}`, `700 30px ${style.fontText}`],
     paint: paintStickers,
   },
+  minimal: {
+    fonts: (style) => [`400 160px ${style.fontTitle}`, `400 26px ${style.fontText}`],
+    paint: paintMinimal,
+  },
 };
 
 /** Style names a theme may give as "export" in themes.json. */
@@ -237,6 +241,59 @@ function paintJournal(ctx, scene) {
       ctx.fillText(fr(labels.colophon), margin, height - margin);
     });
   }
+}
+
+/**
+ * The current background color, the sentence in giant type, and a thin
+ * monospace line at the top (site name, mode) and at the bottom (date,
+ * day number), all in lowercase like the page.
+ */
+function paintMinimal(ctx, scene) {
+  const { width, height, style, labels = {}, edition = {} } = scene;
+  const margin = 72;
+  const lower = (text = '') => text.toLocaleLowerCase('fr-FR');
+  fillBackground(ctx, scene, style.pageBg);
+
+  ctx.font = `400 26px ${style.fontText}`;
+  ctx.fillStyle = style.ink;
+  ctx.fillText(lower(labels.titreSite), margin, margin + 20);
+  ctx.textAlign = 'right';
+  ctx.fillText(lower(scene.kicker), width - margin, margin + 20);
+  ctx.textAlign = 'left';
+  ctx.fillText(lower(edition.date), margin, height - margin);
+  ctx.textAlign = 'right';
+  ctx.fillText(lower(edition.number), width - margin, height - margin);
+  ctx.textAlign = 'left';
+
+  const top = margin + 80;
+  const bottom = height - margin - 80;
+  const font = (s) => `400 ${s}px ${style.fontTitle}`;
+  const measureAt = measurer(ctx, font);
+  const fit = fitText(scene.text, {
+    maxWidth: width - 2 * margin,
+    maxHeight: bottom - top,
+    maxSize: scene.format === 'square' ? 180 : 210,
+    lineHeight: 1,
+    measureAt,
+  });
+  fit.lines = avoidOrphan(fit.lines, width - 2 * margin, (text) => measureAt(text, fit.size));
+  const blockHeight = fit.lines.length * fit.lineHeight;
+  drawLines(ctx, fit, { x: margin, y: top + (bottom - top - blockHeight) / 2, font, color: style.ink });
+}
+
+/**
+ * Like text-wrap: pretty, on a canvas: a last line of a single word takes
+ * the last word of the line above, when that line keeps two words or more
+ * and the new last line still fits.
+ */
+export function avoidOrphan(lines, maxWidth, measure) {
+  if (lines.length < 2) return lines;
+  const last = lines.at(-1);
+  const previous = lines.at(-2).split(' ');
+  if (last.includes(' ') || previous.length < 3) return lines;
+  const moved = `${previous.at(-1)} ${last}`;
+  if (measure(moved) > maxWidth) return lines;
+  return [...lines.slice(0, -2), previous.slice(0, -1).join(' '), moved];
 }
 
 /**
